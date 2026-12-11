@@ -19,6 +19,7 @@ import { ApiError, record } from './validation.mjs'
 import { createScriptableSync } from './scriptable-sync.mjs'
 import { workspaceSnapshot, workspaceVersion } from './workspace.mjs'
 import { syncStatus } from './sync-state.mjs'
+import { normalizeCapture } from '../planning/capture.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const localNames = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -299,6 +300,11 @@ export function createApp({
       )
         actor += ':' + client
       const body = await input(req)
+      if (route === '/capture/resolve' && req.method === 'POST')
+        return send(res, 200, normalizeCapture(body, {
+          timezone: api.getSettings().timezone,
+          receivedAt: new Date().toISOString(),
+        }))
       if (req.method === 'GET' && route === '/workspace')
         return send(res, 200, workspaceSnapshot(db, api))
       if (req.method === 'GET' && route === '/sync-status')

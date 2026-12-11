@@ -193,7 +193,7 @@ test('远程Connector包使用官方传输类型、已声明表单占位符和�
     await readFile(new URL('skills/dayfold-planner/SKILL.md', folder), 'utf8'))
 })
 
-test('生成的WorkBuddy源码连接实际发现23工具、十天截止/关联预约/同ID修改及冲突后重预览', async t => {
+test('生成的WorkBuddy源码连接实际发现24工具、十天截止/关联预约/同ID修改及冲突后重预览', async t => {
   const f = await fixture(t, false)
   let server, client
   t.after(async () => {
@@ -220,7 +220,7 @@ test('生成的WorkBuddy源码连接实际发现23工具、十天截止/关联�
   await client.connect(new StdioClientTransport({ command: connector.command, args: connector.args,
     cwd: f.dir, env: connector.env }))
   const tools = (await client.listTools()).tools
-  assert.equal(tools.length, 23)
+  assert.equal(tools.length, 24)
   const call = async (name, args = {}) => {
     const result = await client.callTool({ name, arguments: args })
     assert.equal(!!result.isError, false, JSON.stringify(result))

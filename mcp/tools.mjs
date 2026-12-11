@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { captureInputSchema } from '../planning/capture.mjs'
 
 const id = z.string().min(1).max(128)
 const instant = z.iso
@@ -139,7 +140,7 @@ function apiClient({
 export function createPlannerMcp(config) {
   const api = apiClient(config)
   const server = new McpServer(
-    { name: 'personal-planner', version: '1.0.1' },
+    { name: 'personal-planner', version: '1.0.2' },
     {
       instructions:
         '相对时间先用 get_context 查询工作台时区和当前时间。查询真实数据以定位记录。给任务设置截止时间时，只有明确要求安排工作才创建日程。用户说“到点提醒我”可以调用 create_reminder；若是已有任务或日程，更新它的提醒。批量排程先预览并向用户确认。收到成功结果才报告写入；提醒保存后说明通知渠道与投递条件。',
@@ -173,6 +174,12 @@ export function createPlannerMcp(config) {
     '查询服务端当前时间、用户时区、临期阈值，以及 Mac 提醒投递服务的运行状态、检查间隔和权限确认情况。',
     {},
     () => api('GET', '/context'),
+  )
+  register(
+    'resolve_capture',
+    '只读核对截图或转述中提取的安排，按原消息日期和工作台时区解析相对日期；不接收图片、不保存记录。先 get_context，再提取必要字段。needs_clarification 时只问必要信息；ready 仍需核对用户本次录入意图、原记录和冲突，再用相应写入工具。',
+    captureInputSchema.shape,
+    (args) => api('POST', '/capture/resolve', args),
   )
   register(
     'list_tasks',

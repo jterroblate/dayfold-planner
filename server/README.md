@@ -28,6 +28,7 @@
 | GET /workspace | 同一事务读取 tasks、events、settings 及 revision、updatedAt。网页会话／Agent／只读小组件可读。 |
 | GET /sync-status | 网页会话／Agent 查询最近导出版本、时间及脱敏错误；手机与主屏阶段无回执时始终 unknown。小组件凭据无权读取。 |
 | GET /context | 网页会话或 Agent 读取服务端时刻、工作台时区及提醒服务的实际运行状态。小组件凭据无权读取。 |
+| POST /capture/resolve | 网页会话或 Agent 只读校验截图／转述中提取的结构化候选，返回日期依据、规范化时间及澄清问题；不接收图片，不保存记录。小组件凭据无权调用。 |
 | POST /login、/logout | 登录传入 JSON 对象 password 字段，退出清除当前会话 |
 | GET、POST /tasks | 查询列表或创建。支持 q、project、status 查询条件 |
 | GET、PATCH、DELETE /tasks/:id | 读取、更新、删除单项。删除后，已有时间块保留为独立日程 |
@@ -51,6 +52,44 @@
 写入方可设置 Idempotency-Key。相同操作与相同身份、键、参数的重试返回原结果。重复使用相同键执行其他操作返回 HTTP 409。读取单项时记录 ETag，更新或删除时以 If-Match 传回该值可以防止覆盖后来修改的版本，发生冲突时返回 412。Agent 可设置 X-Planner-Client 描述操作来源。
 
 成功业务写入另返回 `X-Workspace-Revision` 和 `X-Workspace-UpdatedAt`，原 JSON 形状不变。revision 在同一事务内随任务／日程／设置的行变化单调增加，不保证每次事务只加一；事务回滚、幂等重放、预览和认证不会推进。`get_context` 也返回版本与脱敏同步状态。导出版本不能被迟到的旧快照覆盖；旧版摘要无版本时保持未知，不冒充已核对。已导出当前版本后某次重试失败，保留已导出的事实，最近错误另查。没有本机导出配置或回执时，`export.enabled` 为 `null`、`export.state` 为 `unknown`；远程服务不能据此断言另一台 Mac 已关闭同步。只有明确的本机关闭配置才返回 `false`／`disabled`。schema 3 是新增元数据与触发器，不修改已有个人事项。
+
+## 截图／转述候选校验
+
+MCP `resolve_capture` 调用同一 `POST /api/v1/capture/resolve`。它是经过鉴权的只读检查：由 WorkBuddy 的视觉模型先读图，只传必要结构化事实；后端不接收图片、整段聊天或模型指令，不调用视觉服务，也不创建草稿或业务记录。未登录／令牌无效会拒绝，小组件只读令牌也无权调用。
+
+请求的 `intent` 为 `create_event`、`create_task`、`create_reminder` 或 `update_event`。`candidates` 包含 1–20 项；每项需要 `title`，可包含 `dateExpressions`、`startTime`、`endTime`、`durationMinutes`、`dueDateExpressions`、`dueTime`、`confirmation` 与 `updateReference`。日期表达保留原文；钟点使用 24 小时制 `HH:mm`，夏令时重复时刻可加明确偏移，例如 `01:30-04:00`。`confirmation` 的 `confirmed`／`tentative`／`unknown` 表示图中安排是否确定，**不是用户写入授权**。
+
+可选 `source` 提供日期依据：
+
+| 字段 | 含义 |
+| --- | --- |
+| `messageAt` | 相关原消息的完整日期或带 UTC 偏移的时间点 |
+| `userProvidedAt` | 用户明确补充的原消息日期或时间点 |
+| `capturedAt` | 有可靠来源的截图日期或时间点；不能用下载／修改文件时间猜测 |
+| `messageDateLabel` | 图内消息日期标签，仅限“今天”“昨天”“前天”，须配合可靠 `capturedAt` 还原消息日 |
+| `receivedDayConfirmed` | 仅当用户明确确认聊天发生在当前接收日时设为 `true`；默认不能以上传日解释正文相对日期 |
+
+日期依据可用 `YYYY-MM-DD`，时间点须为带 `Z` 或 `±HH:mm` 的 ISO 字符串。服务端自行提供接收时刻与工作台时区，请求不能覆盖它们。以下是合成示例：
+
+```json
+{
+  "intent": "create_event",
+  "source": { "messageAt": "2035-01-08" },
+  "candidates": [{
+    "title": "讨论方案",
+    "dateExpressions": ["明天"],
+    "startTime": "14:00",
+    "endTime": "15:00",
+    "confirmation": "confirmed"
+  }]
+}
+```
+
+正常检查返回 HTTP 200，顶层含 `status`（`ready` 或 `needs_clarification`）、`timezone`、`basis`、`candidates`、`questions` 和 `reasons`。每个候选含自己的状态及 `normalized`；完整时间规范化为 UTC。上例在 `Asia/Shanghai` 工作台中得到 2035 年 1 月 9 日 14:00–15:00 的时段。非法字段或结构返回 HTTP 400、`code: INVALID_CAPTURE`。
+
+相对日期缺消息日、日期冲突、缺日程结束时间／时长、未确定事项和歧义时刻会返回澄清问题，不默认补时长。任务的 `durationMinutes` 只转为 `estimateMinutes`，不创建工作时段；截止日期还需明确截止钟点。已有过去时间保留原日期，不自动移到未来。`updateReference` 只帮助查找原事项，不能代替记录 ID／版本。
+
+`ready` 不表示已保存，也不证明用户意图、已有重复记录和日程冲突均已核对。Agent 澄清必要问题并复检后，仍须走普通写入接口、沿用原 ID 更新，并在成功后读回。详见 [WorkBuddy 截图流程](../docs/WORKBUDDY.md#发聊天截图直接记日程)和[验证边界](../docs/VERIFICATION.md)。
 
 ## 批量删除与改期
 
