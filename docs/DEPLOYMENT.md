@@ -11,7 +11,7 @@ docker compose up -d --build
 docker compose exec planner node server/credentials.mjs password
 ```
 
-打开 `http://127.0.0.1:4173`。第二条命令只在你自己的终端显示随机登录口令，不要将输出贴进 issue 或提交到仓库。`planner-data` 卷持久保存任务、日程与个人凭据。端口默认只映射回环；用 `DAYFOLD_PORT` 改主机端口。升级前先停服务并备份整个数据卷。`docker compose down` 保留卷；删除卷会删除自己的数据。
+打开 `http://127.0.0.1:4173`。第二条命令只在你自己的终端显示随机登录口令，不要将输出贴进 issue 或提交到仓库。`planner-data` 卷内的 `data/` 保存任务、日程与个人凭据，同级保留进程租约；应用以非 root 用户运行。端口默认只映射回环；用 `DAYFOLD_PORT` 改主机端口。升级前先停服务并备份整个数据卷。`docker compose down` 保留卷；删除卷会删除自己的数据。
 
 ## 通过自己的域名使用 HTTPS
 

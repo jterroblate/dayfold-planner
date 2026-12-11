@@ -29,7 +29,44 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -t dayfold-ci .
-      - run: docker run -d --name dayfold-ci -p 127.0.0.1:44173:4173 dayfold-ci
-      - run: curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:44173/healthz
+      - run: docker run -d --name dayfold-ci -p 127.0.0.1:44173:4173 -v dayfold-ci-data:/var/lib/dayfold dayfold-ci
+      - run: |
+          curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:44173/healthz || {
+            docker logs dayfold-ci
+            exit 1
+          }
+      - name: Verify authenticated writes and persistent data
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, time, urllib.request
+          base = 'http://127.0.0.1:44173'
+          token = subprocess.check_output(['docker', 'exec', 'dayfold-ci', 'node', 'server/credentials.mjs', 'token'], text=True).strip()
+          def api(path, data=None):
+              headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}
+              req = urllib.request.Request(base + '/api/v1' + path,
+                  data=None if data is None else json.dumps(data).encode(), headers=headers)
+              with urllib.request.urlopen(req, timeout=5) as response:
+                  return json.load(response)
+          task = api('/tasks', {'title': 'Synthetic container persistence task'})
+          assert api('/tasks/' + task['id'])['title'] == task['title']
+          subprocess.run(['docker', 'stop', 'dayfold-ci'], check=True)
+          subprocess.run(['docker', 'rm', 'dayfold-ci'], check=True)
+          subprocess.run(['docker', 'run', '-d', '--name', 'dayfold-ci', '-p', '127.0.0.1:44173:4173',
+              '-v', 'dayfold-ci-data:/var/lib/dayfold', 'dayfold-ci'], check=True)
+          for attempt in range(40):
+              try:
+                  with urllib.request.urlopen(base + '/healthz', timeout=2) as response:
+                      assert response.status == 200
+                  break
+              except Exception:
+                  if attempt == 39:
+                      subprocess.run(['docker', 'logs', 'dayfold-ci'])
+                      raise
+                  time.sleep(0.25)
+          assert api('/tasks/' + task['id'])['title'] == task['title']
+          print('Authenticated write/read and persistence across container recreation passed.')
+          PY
       - if: always()
-        run: docker rm -f dayfold-ci || true
+        run: |
+          docker rm -f dayfold-ci || true
+          docker volume rm dayfold-ci-data || true

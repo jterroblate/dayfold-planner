@@ -11,7 +11,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && mkdir -p /var/lib/dayfold && chown node:node /var/lib/dayfold && chmod 700 /var/lib/dayfold
 WORKDIR /app
 COPY --from=build --chown=node:node /app/ ./
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=4173 PLANNER_DATA_DIR=/var/lib/dayfold PLANNER_NOTIFICATIONS=off
+# Keep both the database directory and its sibling lease directory inside the
+# persistent, node-owned volume. The lease must survive container restarts too.
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4173 PLANNER_DATA_DIR=/var/lib/dayfold/data PLANNER_NOTIFICATIONS=off
 USER node
 VOLUME ["/var/lib/dayfold"]
 EXPOSE 4173

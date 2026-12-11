@@ -161,6 +161,12 @@ test('生成的WorkBuddy源码连接实际发现23工具、十天截止/关联�
   server = createApp({ dataDir: f.dataDir, credentials })
   server.listen(0, '127.0.0.1'); await once(server, 'listening')
   const origin = 'http://127.0.0.1:' + server.address().port
+  // Fixture timestamps below use +08:00 working hours. Do not inherit the CI
+  // host's default zone: in UTC the range ends at 10:00 and has only one slot.
+  const settings = await fetch(origin + '/api/v1/settings', { method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + credentials.token },
+    body: JSON.stringify({ timezone: 'Asia/Shanghai' }) })
+  assert.equal(settings.status, 200)
   const generated = await setupWorkBuddy({ ...f, root, apiUrl: origin + '/api/v1', apply: true })
   const connector = generated.connector
   assert.equal(JSON.stringify(connector).includes(credentials.token), false)
@@ -175,6 +181,7 @@ test('生成的WorkBuddy源码连接实际发现23工具、十天截止/关联�
     return JSON.parse(result.content[0].text)
   }
   const context = await call('get_context')
+  assert.equal(context.timezone, 'Asia/Shanghai')
   const tenDays = new Date(Date.parse(context.now) + 10 * 86400000).toISOString()
   const task = await call('create_task', { title: 'Synthetic report', dueAt: tenDays, estimateMinutes: 360, requestId: randomUUID() })
   assert.equal(task.dueAt, tenDays)
@@ -197,13 +204,16 @@ test('生成的WorkBuddy源码连接实际发现23工具、十天截止/关联�
   const webRead = route => fetch(origin + '/api/v1/' + route, { headers: { Cookie: cookie } }).then(response => response.json())
   assert.equal((await webRead('tasks')).find(value => value.id === task.id).dueAt, tenDays)
   assert.equal((await webRead('events')).find(value => value.id === edited.id).title, edited.title)
-  const options = { taskId: pair.task.id, from: '2035-01-08T09:00:00+08:00', to: '2035-01-08T18:00:00+08:00', minutes: 60, blockMinutes: 60 }
+  const options = { taskId: pair.task.id, from: '2035-01-08T09:00:00+08:00', to: '2035-01-08T18:00:00+08:00',
+    timezone: context.timezone, minutes: 60, blockMinutes: 60 }
   const plan = await call('preview_schedule', options)
+  assert.equal(plan.events.length, 1)
   await call('create_event', { title: 'Synthetic new conflict', startAt: plan.events[0].startAt, endAt: plan.events[0].endAt, requestId: randomUUID() })
   const blocked = await client.callTool({ name: 'apply_schedule', arguments: { events: plan.events, previewToken: plan.previewToken, confirmed: true, requestId: randomUUID() } })
   assert.equal(blocked.isError, true)
   assert.equal(JSON.parse(blocked.content[0].text).status, 409)
   const fresh = await call('preview_schedule', options)
+  assert.equal(fresh.events.length, 1)
   assert.notEqual(fresh.events[0].startAt, plan.events[0].startAt)
   const request = { events: fresh.events, previewToken: fresh.previewToken, confirmed: true, requestId: randomUUID() }
   const saved = await call('apply_schedule', request)
