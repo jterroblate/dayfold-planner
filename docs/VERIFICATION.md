@@ -13,7 +13,8 @@
 | Chrome 浏览器 | **20／20 通过**，使用独立服务验证主要网页操作与读回。 |
 | Mac 源构建 | 菜单栏 App／扩展构建与签名验证通过；构建产物只用于本地验证，本次不上传该二进制。 |
 | 依赖审计 | 依赖修复后重新运行 116／57／20 项测试均通过，完整依赖审计报告为 **0 个已报告漏洞**；这是本次锁文件和审计数据库的结果，不是长期安全保证。 |
-| Docker／Compose | 提供 Dockerfile、Compose 与 Caddy／Nginx 模板；本次环境没有可用 Docker daemon，未在本机构建或运行镜像。CI 已配置容器构建和健康检查，实际运行结果以对应提交的 Actions 为准。 |
+| Linux 源码 | [GitHub Actions 测试检查](https://github.com/jterroblate/dayfold-planner/actions/runs/48692123335/job/149669921846)已通过公开文件审计、依赖安装、类型／网页构建、后端与 MCP、Scriptable 和真实 Chrome 集成；合成工作台显式设置时区，不依赖宿主时区。 |
+| Linux 容器 | [GitHub Actions 容器检查](https://github.com/jterroblate/dayfold-planner/actions/runs/48692123335/job/149669922183)已通过：构建镜像、非 root 启动、健康检查、鉴权写入与读回，以及使用同一数据卷重建容器后的凭据和日程保留。本机没有 Docker daemon；Compose 联合启动、Caddy／Nginx 与实际域名仍需目标环境验收。 |
 
 本次不将 WorkBuddy 标准 SDK 成功记为模型聊天成功，也不将 Chrome 或 Scriptable 模拟记为 iPhone 实机结果。Windows 配置路径有合成测试，完整 Windows 本地后端及其权限／进程行为尚未实机验收；源码主机目前优先使用 Mac／Linux，Windows WorkBuddy 可连接自己的远程 HTTPS MCP 服务。
 

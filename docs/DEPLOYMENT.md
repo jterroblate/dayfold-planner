@@ -38,4 +38,4 @@ node phone-web/configure.mjs --origin https://planner.example.com --host ssh.exa
 
 ## 实测范围
 
-源码 Web／MCP／WorkBuddy 安装配置及浏览器集成使用临时数据验收。仓库 CI 包含 Linux 容器构建与健康检查；本机没有 Docker daemon，因此本次本机未构建或运行镜像。证书、DNS、远程 SSH、Windows、本人的 WorkBuddy 聊天及 iPhone 主屏需要按自己的设备实际验证。项目没有替使用者注册账户、开通收费服务器或执行任何公网部署。
+源码 Web／MCP／WorkBuddy 安装配置及浏览器集成使用临时数据验收。[Linux 容器 CI](https://github.com/jterroblate/dayfold-planner/actions/runs/48692123335/job/149669922183)已验证镜像构建、非 root 启动、健康检查、鉴权写入／读回与重建容器后的数据持久化；本机没有 Docker daemon，没有将 CI 结果记为本机运行。Compose 联合启动、反向代理、证书、DNS、远程 SSH、Windows、本人的 WorkBuddy 聊天及 iPhone 主屏仍需要按自己的设备实际验证。项目没有替使用者注册账户、开通收费服务器或执行任何公网部署。

@@ -41,6 +41,8 @@ npm run open
 
 服务默认位于 `http://127.0.0.1:4173`。`npm run open` 使用短时一次性链接打开自己的工作台。若需手动登录，在本机执行 `node server/credentials.mjs password`，使用输出的随机口令。没有统一的默认密码。
 
+首次进入网页后，请在设置中确认工作台时区。云服务器可能默认使用 UTC；网页和 WorkBuddy 的“今天”“明天”都按这项设置解释。
+
 首次启动会在项目的 `.planner/` 创建自己的数据库和三种不同凭据。可用 `PLANNER_DATA_DIR` 指定私有数据目录；服务、Agent、登录命令与同步辅助进程必须使用同一目录。不要把数据目录作为项目源码提交。
 
 `.env.example` 是可选配置参考，`npm start` 不会自动加载 `.env`。需要使用该文件时，复制后执行 `node --env-file=.env server/index.mjs`；其他终端也要使用一致的进程环境。默认配置无需创建 `.env`。
