@@ -1,0 +1,3 @@
+{$PLANNER_DOMAIN} {
+    reverse_proxy planner:4173
+}

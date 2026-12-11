@@ -1,0 +1,22 @@
+services:
+  planner:
+    environment:
+      PLANNER_PUBLIC_ORIGIN: https://${PLANNER_DOMAIN:?Set your own PLANNER_DOMAIN}
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      PLANNER_DOMAIN: ${PLANNER_DOMAIN:?Set your own PLANNER_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      planner:
+        condition: service_healthy
+volumes:
+  caddy-data:
+  caddy-config:

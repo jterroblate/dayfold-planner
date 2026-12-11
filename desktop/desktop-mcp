@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+runtime_dir="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+export PLANNER_DATA_DIR="${PLANNER_DATA_DIR:-$HOME/Library/Application Support/DayfoldPlanner}"
+exec "$runtime_dir/bin/node" "$runtime_dir/connect.mjs"

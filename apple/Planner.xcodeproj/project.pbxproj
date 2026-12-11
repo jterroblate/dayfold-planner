@@ -1,0 +1,504 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		11C454635CA26D433EBC280D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 35B96C19C8AB456B8314B9B4 /* Foundation.framework */; };
+		22799D0764F7A9172495839D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 35B96C19C8AB456B8314B9B4 /* Foundation.framework */; };
+		39DA273ED77B9270510DBDB0 /* PlannerFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE9452F528471330C26F261F /* PlannerFeed.swift */; };
+		7B1894AC12FAC37CFF54F9BD /* PlannerWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 00A2A04B73C242E612D009C5 /* PlannerWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AEFFE7719C2E9F73A12F8229 /* PlannerFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE9452F528471330C26F261F /* PlannerFeed.swift */; };
+		E9FC5605936B0EDA44024240 /* PlannerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE8D5EEB0F489C4BB27DD9F1 /* PlannerWidgets.swift */; };
+		FABD98DDD7D0EADD5744A5B4 /* PlannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D624A2C745F8F7DC32CC4CA /* PlannerApp.swift */; };
+		45579BC45E6A3055AA873D35 /* PlannerAgenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2573E8775E1D7C08DA411A24 /* PlannerAgenda.swift */; };
+		40F6F4CB18FC8F235C08A3CD /* PlannerDayControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D6E1E71B705B8B3BDF363D6 /* PlannerDayControl.swift */; };
+		5623442127B03F05700D7576 /* AgendaWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F668CDCB26EF8C8EF9AF75FF /* AgendaWidgetView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F47D303D65D71E3FFDEA4457 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BD5AFC59938350A8227FF1D0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 25FEC234747F0F25B1CEED81;
+			remoteInfo = PlannerWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		6B1867A567E1F85B1E2681C9 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7B1894AC12FAC37CFF54F9BD /* PlannerWidgets.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		00A2A04B73C242E612D009C5 /* PlannerWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlannerWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		1D624A2C745F8F7DC32CC4CA /* PlannerApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlannerApp.swift; sourceTree = "<group>"; };
+		35B96C19C8AB456B8314B9B4 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		5DBC819AA38F48CA8DCCA9BA /* Planner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Planner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7F46688867AACB223F1EE228 /* Planner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Planner.entitlements; sourceTree = "<group>"; };
+		AA073585A32AE35B237A97E2 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B2831386DB7450A93C3D3DAF /* Planner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Planner.entitlements; sourceTree = "<group>"; };
+		BE9452F528471330C26F261F /* PlannerFeed.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlannerFeed.swift; sourceTree = "<group>"; };
+		DE8D5EEB0F489C4BB27DD9F1 /* PlannerWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlannerWidgets.swift; sourceTree = "<group>"; };
+		F62988B8689E101FFA8C6E9E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2573E8775E1D7C08DA411A24 /* PlannerAgenda.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlannerAgenda.swift; sourceTree = "<group>"; };
+		4D6E1E71B705B8B3BDF363D6 /* PlannerDayControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlannerDayControl.swift; sourceTree = "<group>"; };
+		F668CDCB26EF8C8EF9AF75FF /* AgendaWidgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgendaWidgetView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		68F3E95127F24FC5B3F4AB96 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				11C454635CA26D433EBC280D /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F2B42492FA56A627FC516456 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				22799D0764F7A9172495839D /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		05D64A04587F439AD388FE39 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				1AE9E6342704E4D84A23B156 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		1AE9E6342704E4D84A23B156 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				35B96C19C8AB456B8314B9B4 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		360D58FA6613E8FDC84C8052 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				1D624A2C745F8F7DC32CC4CA /* PlannerApp.swift */,
+				AA073585A32AE35B237A97E2 /* Info.plist */,
+				B2831386DB7450A93C3D3DAF /* Planner.entitlements */,
+			);
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
+		37EF75BDBDC892B6E77F4FFB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5DBC819AA38F48CA8DCCA9BA /* Planner.app */,
+				00A2A04B73C242E612D009C5 /* PlannerWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		3F127E3993E038DD7376D52F /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				2573E8775E1D7C08DA411A24 /* PlannerAgenda.swift */,
+				4D6E1E71B705B8B3BDF363D6 /* PlannerDayControl.swift */,
+				F668CDCB26EF8C8EF9AF75FF /* AgendaWidgetView.swift */,
+				BE9452F528471330C26F261F /* PlannerFeed.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		77574F948D34EE01EFC0002E = {
+			isa = PBXGroup;
+			children = (
+				37EF75BDBDC892B6E77F4FFB /* Products */,
+				05D64A04587F439AD388FE39 /* Frameworks */,
+				3F127E3993E038DD7376D52F /* Shared */,
+				360D58FA6613E8FDC84C8052 /* App */,
+				C90620B66AF2E129B26E8C20 /* Widgets */,
+			);
+			sourceTree = "<group>";
+		};
+		C90620B66AF2E129B26E8C20 /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				DE8D5EEB0F489C4BB27DD9F1 /* PlannerWidgets.swift */,
+				F62988B8689E101FFA8C6E9E /* Info.plist */,
+				7F46688867AACB223F1EE228 /* Planner.entitlements */,
+			);
+			name = Widgets;
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		25FEC234747F0F25B1CEED81 /* PlannerWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9C962BD69804178BCE4C04F7 /* Build configuration list for PBXNativeTarget "PlannerWidgets" */;
+			buildPhases = (
+				806BB7ED09A974F9805BCE56 /* Sources */,
+				F2B42492FA56A627FC516456 /* Frameworks */,
+				C8FB9DC619766DA8D6C80E17 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PlannerWidgets;
+			productName = PlannerWidgets;
+			productReference = 00A2A04B73C242E612D009C5 /* PlannerWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F0A981E856DBA401E9029388 /* Planner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 365D356BAFF8FED1FA4F0738 /* Build configuration list for PBXNativeTarget "Planner" */;
+			buildPhases = (
+				41EA756347B1EF0412149DDC /* Sources */,
+				68F3E95127F24FC5B3F4AB96 /* Frameworks */,
+				49F139C5B4F668D226AB604E /* Resources */,
+				6B1867A567E1F85B1E2681C9 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				ABDF49856F149A955137C16B /* PBXTargetDependency */,
+			);
+			name = Planner;
+			productName = Planner;
+			productReference = 5DBC819AA38F48CA8DCCA9BA /* Planner.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BD5AFC59938350A8227FF1D0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 43B14E83CC62280628A553DD /* Build configuration list for PBXProject "Planner" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 77574F948D34EE01EFC0002E;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 37EF75BDBDC892B6E77F4FFB /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F0A981E856DBA401E9029388 /* Planner */,
+				25FEC234747F0F25B1CEED81 /* PlannerWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		49F139C5B4F668D226AB604E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C8FB9DC619766DA8D6C80E17 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		41EA756347B1EF0412149DDC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FABD98DDD7D0EADD5744A5B4 /* PlannerApp.swift in Sources */,
+				39DA273ED77B9270510DBDB0 /* PlannerFeed.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		806BB7ED09A974F9805BCE56 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E9FC5605936B0EDA44024240 /* PlannerWidgets.swift in Sources */,
+				45579BC45E6A3055AA873D35 /* PlannerAgenda.swift in Sources */,
+				40F6F4CB18FC8F235C08A3CD /* PlannerDayControl.swift in Sources */,
+				5623442127B03F05700D7576 /* AgendaWidgetView.swift in Sources */,
+				AEFFE7719C2E9F73A12F8229 /* PlannerFeed.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		ABDF49856F149A955137C16B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = PlannerWidgets;
+			target = 25FEC234747F0F25B1CEED81 /* PlannerWidgets */;
+			targetProxy = F47D303D65D71E3FFDEA4457 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1C1E47618C1C8C8215B3B5D6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = App/Planner.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PLANNER_KEYCHAIN_SUFFIX = planner.shared;
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.Dayfold;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		50B14B7A92F82CCE39DB6FBB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = App/Planner.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PLANNER_KEYCHAIN_SUFFIX = planner.shared;
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.Dayfold;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		54A93672B14BC48B0A47766C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Planner.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PLANNER_KEYCHAIN_SUFFIX = planner.shared;
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.Dayfold.Widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9D0CE6C608F75C603F735F4E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A837FE2F34F4613E76AB9E31 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Planner.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PLANNER_KEYCHAIN_SUFFIX = planner.shared;
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.Dayfold.Widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C5416CF590E508AFFDBB0418 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		365D356BAFF8FED1FA4F0738 /* Build configuration list for PBXNativeTarget "Planner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1C1E47618C1C8C8215B3B5D6 /* Release */,
+				50B14B7A92F82CCE39DB6FBB /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		43B14E83CC62280628A553DD /* Build configuration list for PBXProject "Planner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9D0CE6C608F75C603F735F4E /* Debug */,
+				C5416CF590E508AFFDBB0418 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9C962BD69804178BCE4C04F7 /* Build configuration list for PBXNativeTarget "PlannerWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				54A93672B14BC48B0A47766C /* Release */,
+				A837FE2F34F4613E76AB9E31 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BD5AFC59938350A8227FF1D0 /* Project object */;
+}

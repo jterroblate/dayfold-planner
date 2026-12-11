@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "personal-planner": {
+      "type": "streamableHttp",
+      "url": "${PLANNER_BASE_URL}/mcp",
+      "headers": {"Authorization": "Bearer ${PLANNER_TOKEN}", "X-Planner-Client": "WorkBuddy"},
+      "timeout": 30000
+    }
+  }
+}

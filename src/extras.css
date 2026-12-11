@@ -1,0 +1,118 @@
+.plan-trigger,
+.plan-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  font: inherit;
+}
+.plan-trigger {
+  border: 1px solid #93a79470;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.plan-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, 92vw);
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid #87998970;
+  border-radius: 16px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 22px 100px #14201633;
+}
+.plan-dialog::backdrop {
+  background: #101a2266;
+}
+.plan-heading,
+.plan-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.plan-heading h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.plan-heading button,
+.plan-actions button {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px;
+  background: transparent;
+  color: inherit;
+}
+.plan-dialog label {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.plan-dialog input,
+.plan-dialog select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #89988b80;
+  border-radius: 7px;
+  font: inherit;
+  color: inherit;
+  background: Canvas;
+  padding: 10px;
+}
+.plan-dialog p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.plan-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.plan-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.plan-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.plan-options input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: #286348;
+}
+.plan-actions {
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.plan-actions button[type='submit'] {
+  background: #235c48;
+  color: white;
+  padding: 10px 16px;
+}
+.plan-actions button:disabled {
+  opacity: 0.5;
+}
+.plan-result {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  max-height: 200px;
+  overflow-y: auto;
+  border-block: 1px solid #89988b50;
+  padding-block: 12px;
+}

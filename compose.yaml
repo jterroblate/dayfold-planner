@@ -1,0 +1,12 @@
+services:
+  planner:
+    build: .
+    restart: unless-stopped
+    environment:
+      PLANNER_PUBLIC_ORIGIN: ${PLANNER_PUBLIC_ORIGIN:-}
+    ports:
+      - "127.0.0.1:${DAYFOLD_PORT:-4173}:4173"
+    volumes:
+      - planner-data:/var/lib/dayfold
+volumes:
+  planner-data:

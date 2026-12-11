@@ -1,0 +1,12 @@
+# This overlay applies only to one CLI run. The model runner stays inactive.
+- id: headless-runner
+  disabled: true
+- id: headless-startup
+  disabled: true
+- id: llm-deepseek
+  disabled: true
+- id: llm-deepseek-account
+  disabled: true
+- insert:
+    - id: verify-planner-registry
+      name: ./verify.mjs

@@ -1,0 +1,8 @@
+{
+  "title": "连接日程助手",
+  "description": "填写自己部署的 HTTPS 服务地址和 Agent 令牌。凭证由 WorkBuddy 客户端保存，请勿上传到代码仓库。",
+  "fields": [
+    {"key": "PLANNER_BASE_URL", "label": "HTTPS 服务地址（末尾不带斜杠）", "type": "text", "required": true},
+    {"key": "PLANNER_TOKEN", "label": "Agent 令牌", "type": "password", "required": true}
+  ]
+}

@@ -1,0 +1,35 @@
+name: Verify source and privacy
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y lsof
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm run audit:public -- --git-index
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:scriptable
+      - run: npm run test:browser
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t dayfold-ci .
+      - run: docker run -d --name dayfold-ci -p 127.0.0.1:44173:4173 dayfold-ci
+      - run: curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:44173/healthz
+      - if: always()
+        run: docker rm -f dayfold-ci || true

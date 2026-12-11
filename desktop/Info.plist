@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>Planner</string>
+<key>CFBundleIdentifier</key><string>local.dayfold.planner</string>
+<key>CFBundleDisplayName</key><string>个人日程助手</string>
+<key>CFBundleName</key><string>个人日程助手</string>
+<key>CFBundleIconFile</key><string>Planner.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>local.dayfold.planner.widget</string><key>CFBundleURLSchemes</key><array><string>dayfold-planner</string></array></dict></array>
+<key>LSMinimumSystemVersion</key><string>13.5</string>
+<key>LSUIElement</key><true/>
+</dict></plist>
