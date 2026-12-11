@@ -6,12 +6,14 @@ import { DatabaseSync } from 'node:sqlite'
 import { createServer } from 'node:http'
 import {
   mkdtemp,
+  chmod,
   mkdir,
   rename,
   rm,
   readFile,
   readdir,
   writeFile,
+  stat,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -605,6 +607,7 @@ async function render(feed, param = 'today', family = 'medium', opts = {}) {
   if (Object.hasOwn(opts, 'screenSize')) device.screenSize = () =>
     typeof opts.screenSize === 'function' ? opts.screenSize() : opts.screenSize
   const globals = {
+    dayfoldProducer: opts.producer,
     ListWidget: Widget,
     config: { runsInWidget: opts.runsInWidget ?? !opts.query, widgetFamily: family },
     args: { widgetParameter: param, queryParameters: opts.query, widgetAction: opts.widgetAction },
@@ -1795,4 +1798,323 @@ test('不合法截止总数不能覆盖已验证缓存，旧摘要缺省总数�
   const supported = await render(legacy, 'deadline', 'extraLargePortrait', { systemVersion: '27.0' })
   assert.ok(!supported.texts.includes('等待数据'))
   assert.ok(supported.texts.includes('容量截止1'))
+})
+
+function widgetEnvironment(t) {
+  for (const key of ['PLANNER_WIDGET_API_URL', 'PLANNER_WIDGET_TOKEN', 'PLANNER_PUBLIC_ORIGIN']) {
+    const previous = process.env[key]
+    delete process.env[key]
+    t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous })
+  }
+}
+const orderedFeed = (revision, syncGeneration, extra = {}) => ({
+  ...snapshot(rawTasks, rawEvents, settings, now, 7),
+  producer: 'synthetic-mac', sourceId: 'source-a', revision, syncGeneration, ...extra,
+})
+
+test('HTTPS来源A的100版不会压制来源B的1版，地址及令牌只留在Mac私有状态', async t => {
+  widgetEnvironment(t)
+  const f = await fixture(t)
+  await mkdir(f.dir)
+  const requests = []
+  const originalFetch = globalThis.fetch
+  t.after(() => { globalThis.fetch = originalFetch })
+  process.env.PLANNER_WIDGET_API_URL = 'https://source-a.example/api/v1/'
+  process.env.PLANNER_WIDGET_TOKEN = 'synthetic-token-not-for-icloud'
+  globalThis.fetch = async (url, options) => {
+    requests.push(url)
+    assert.equal(options.redirect, 'error')
+    const isA = url.startsWith('https://source-a.example/')
+    return { status: 200, ok: true, json: async () => ({
+      revision: isA ? 100 : 1, updatedAt: now.toISOString(), settings,
+      tasks: [{ ...rawTasks[0], title: isA ? '来源A任务' : '来源B任务' }], events: [],
+    }) }
+  }
+  await f.mode('enable-week')
+  const read = async () => JSON.parse(await readFile(join(f.dir, 'dayfold-widget-v1.json'), 'utf8'))
+  const a = await read()
+  process.env.PLANNER_WIDGET_API_URL = 'https://source-b.example/api/v1'
+  const result = await f.mode('sync'), b = await read()
+  assert.equal(result.pending, false)
+  assert.equal(b.revision, 1)
+  assert.equal(b.deadlines[0].title, '来源B任务')
+  assert.notEqual(b.sourceId, a.sourceId)
+  assert.equal(b.producer, a.producer)
+  assert.ok(b.syncGeneration > a.syncGeneration)
+  assert.match(b.sourceId, /^[a-f0-9-]{36}$/)
+  assert.deepEqual(requests, ['https://source-a.example/api/v1/workspace', 'https://source-b.example/api/v1/workspace'])
+  for (const file of ['dayfold-widget-v1.json', '时序日程.js']) {
+    const content = await readFile(join(f.dir, file), 'utf8')
+    assert.ok(!content.includes('source-a.example') && !content.includes('source-b.example'))
+    assert.ok(!content.includes(process.env.PLANNER_WIDGET_TOKEN))
+  }
+  const db = new DatabaseSync(join(f.dataDir, 'scriptable-sync.sqlite'), { readOnly: true })
+  try { assert.equal(db.prepare('SELECT sourceKey FROM config').get().sourceKey, 'https://source-b.example/api/v1') }
+  finally { db.close() }
+  const phoneA = await render(a)
+  await render(b, 'deadline', 'large', { localFiles: phoneA.localFiles })
+  const lateA = await render(a, 'deadline', 'large', { localFiles: phoneA.localFiles })
+  assert.ok(lateA.texts.includes('来源B任务') && !lateA.texts.includes('来源A任务'))
+})
+
+test('切换来源在取数前撤销旧请求，迟到成功或失败不能覆盖新摘要及诊断', async t => {
+  widgetEnvironment(t)
+  const f = await fixture(t)
+  await mkdir(f.dir)
+  const feed = revision => ({ ...snapshot(rawTasks, rawEvents, settings, now, 7), revision })
+  process.env.PLANNER_WIDGET_API_URL = 'https://source-a.example/api/v1'
+  await run('enable-week', { ...f.opts, fetchData: async () => feed(100) })
+  let finishOld
+  const old = run('sync', { ...f.opts, fetchData: () => new Promise(resolve => { finishOld = resolve }) })
+  process.env.PLANNER_WIDGET_API_URL = 'https://source-b.example/api/v1'
+  await assert.rejects(run('sync', { ...f.opts, fetchData: async () => { throw Error('synthetic outage') } }), /synthetic outage/)
+  const db = new DatabaseSync(join(f.dataDir, 'scriptable-sync.sqlite'), { readOnly: true })
+  const readError = () => db.prepare('SELECT lastError FROM export_state').get().lastError
+  try {
+    const failure = readError()
+    assert.ok(failure)
+    finishOld(feed(101))
+    assert.match((await old).message, /设置已变更/)
+    assert.equal(readError(), failure, '撤销的A请求不能清掉B的失败诊断')
+    await run('sync', { ...f.opts, fetchData: async () => feed(1) })
+    const published = await readFile(join(f.dir, 'dayfold-widget-v1.json'), 'utf8')
+    let rejectB
+    const delayedB = run('sync', { ...f.opts, fetchData: () => new Promise((_resolve, reject) => { rejectB = reject }) })
+    process.env.PLANNER_WIDGET_API_URL = 'https://source-c.example/api/v1'
+    await run('sync', { ...f.opts, fetchData: async () => feed(0) })
+    const c = await readFile(join(f.dir, 'dayfold-widget-v1.json'), 'utf8')
+    rejectB(Error('late B failure'))
+    await assert.rejects(delayedB, /late B failure/)
+    assert.notEqual(c, published)
+    assert.equal(await readFile(join(f.dir, 'dayfold-widget-v1.json'), 'utf8'), c)
+    assert.equal(readError(), null, '撤销的B失败不能污染C的成功诊断')
+  } finally { db.close() }
+})
+
+test('同源回退或失去revision明确等待；disable后重新开启可显式重置来源身份', async t => {
+  widgetEnvironment(t)
+  const f = await fixture(t)
+  await mkdir(f.dir)
+  const base = snapshot(rawTasks, rawEvents, settings, now, 7)
+  const read = async () => JSON.parse(await readFile(join(f.dir, 'dayfold-widget-v1.json'), 'utf8'))
+  await run('enable-week', { ...f.opts, fetchData: async () => ({ ...base, revision: 100 }) })
+  const original = await read()
+  for (const fresh of [{ ...base, revision: 1 }, base]) {
+    const result = await run('enable-week', { ...f.opts, fetchData: async () => fresh })
+    assert.equal(result.pending, true)
+    assert.match(result.message, /较旧或未知.*先关闭同步再重新开启/)
+    assert.ok(!result.message.includes('已同步今天起七天'))
+    assert.equal((await read()).revision, 100)
+  }
+  // Explicit reset also works if disable could not immediately clean the drive.
+  const hidden = f.dir + '-unavailable'
+  await rename(f.dir, hidden)
+  assert.equal((await f.mode('disable')).cleanupPending, true)
+  await rename(hidden, f.dir)
+  assert.equal((await run('enable-week', { ...f.opts, fetchData: async () => ({ ...base, revision: 1 }) })).pending, false)
+  const reset = await read()
+  assert.equal(reset.revision, 1)
+  assert.notEqual(reset.sourceId, original.sourceId)
+  assert.ok(reset.syncGeneration > original.syncGeneration)
+})
+
+test('缩小范围及撤销编辑入口在取数失败前发布控制版本，迟到旧请求不能恢复', async t => {
+  widgetEnvironment(t)
+  process.env.PLANNER_PUBLIC_ORIGIN = 'https://editor.example'
+  const f = await fixture(t)
+  await mkdir(f.dir)
+  const feed = { ...snapshot(rawTasks, rawEvents, settings, now, 7), revision: 10 }
+  await run('enable-week', { ...f.opts, fetchData: async () => feed })
+  const read = async () => JSON.parse(await readFile(join(f.dir, 'dayfold-widget-v1.json'), 'utf8'))
+  const week = await read()
+  let finishOld
+  const old = run('sync', { ...f.opts, fetchData: () => new Promise(resolve => { finishOld = resolve }) })
+  delete process.env.PLANNER_PUBLIC_ORIGIN
+  await assert.rejects(run('enable', { ...f.opts, fetchData: async () => { throw Error('synthetic offline') } }), /synthetic offline/)
+  const reduced = await read()
+  assert.equal(reduced.sourceId, week.sourceId)
+  assert.equal(reduced.revision, week.revision)
+  assert.equal(reduced.at, week.at)
+  assert.ok(reduced.syncGeneration > week.syncGeneration)
+  assert.equal(reduced.days, undefined)
+  assert.equal(reduced.editorURL, undefined)
+  finishOld({ ...feed, revision: 11 })
+  await old
+  assert.deepEqual(await read(), reduced)
+  const primed = await render(week)
+  await render(reduced, 'today', 'medium', { localFiles: primed.localFiles })
+  const lateWeek = await render(week, 'today', 'medium', { localFiles: primed.localFiles })
+  const cached = JSON.parse([...lateWeek.localFiles.values()][0])
+  assert.equal(cached.days, undefined)
+  assert.equal(cached.editorURL, undefined)
+  assert.ok(!lateWeek.urls.some(url => url.startsWith('https://editor.example')))
+})
+
+test('仅撤销编辑入口也推进控制版本，低revision响应不能复活链接或业务旧数据', async t => {
+  widgetEnvironment(t)
+  process.env.PLANNER_PUBLIC_ORIGIN = 'https://editor.example'
+  const f = await fixture(t)
+  await mkdir(f.dir)
+  const feed = { ...snapshot(rawTasks, rawEvents, settings, now, 7), revision: 10 }
+  await run('enable-week', { ...f.opts, fetchData: async () => feed })
+  const read = async () => JSON.parse(await readFile(join(f.dir, 'dayfold-widget-v1.json'), 'utf8'))
+  const before = await read()
+  delete process.env.PLANNER_PUBLIC_ORIGIN
+  const result = await run('sync', { ...f.opts, fetchData: async () => ({ ...feed, revision: 9 }) })
+  const after = await read()
+  assert.equal(result.pending, true)
+  assert.equal(after.revision, 10)
+  assert.equal(after.days.length, 7)
+  assert.equal(after.editorURL, undefined)
+  assert.ok(after.syncGeneration > before.syncGeneration)
+})
+
+test('手机同源低revision、未知revision及同revision旧时间均不能替换新缓存', async () => {
+  const latest = orderedFeed(10, 5)
+  const first = await render(latest)
+  const original = [...first.localFiles.values()][0]
+  for (const stale of [
+    orderedFeed(9, 5, { at: new Date(now.valueOf() + 60000).toISOString() }),
+    orderedFeed(9, 6),
+    orderedFeed(10, 5, { at: new Date(now.valueOf() - 60000).toISOString() }),
+    orderedFeed(undefined, 5),
+  ]) {
+    const view = await render(stale, 'today', 'medium', { localFiles: first.localFiles })
+    assert.ok(view.texts.some(text => text.startsWith('缓存 · ')))
+    assert.equal(view.cacheWrites.length, 0)
+    assert.equal([...view.localFiles.values()][0], original)
+  }
+  const higher = orderedFeed(11, 5, { at: new Date(now.valueOf() - 60000).toISOString() })
+  await render(higher, 'today', 'medium', { localFiles: first.localFiles })
+  assert.equal(JSON.parse([...first.localFiles.values()][0]).revision, 11)
+})
+
+test('手机来源切换用发布代次排序，旧源较高revision及legacy云副本不覆盖新版缓存', async () => {
+  const a = orderedFeed(100, 5)
+  const first = await render(a)
+  const b = orderedFeed(1, 6, { sourceId: 'source-b', at: new Date(now.valueOf() - 60000).toISOString() })
+  const fresh = await render(b, 'today', 'medium', { localFiles: first.localFiles })
+  assert.equal(fresh.cacheWrites.length, 1)
+  for (const late of [a, { ...a, syncGeneration: 6 },
+    { ...snapshot(rawTasks, rawEvents, settings, now, 7), producer: a.producer, revision: 200 }]) {
+    const view = await render(late, 'today', 'medium', { localFiles: first.localFiles })
+    assert.ok(view.texts.some(text => text.startsWith('缓存 · ')))
+    assert.equal(JSON.parse([...view.localFiles.values()][0]).sourceId, 'source-b')
+  }
+  const removed = await render(null, 'today', 'medium', { exists: false, localFiles: first.localFiles })
+  assert.equal(removed.localFiles.size, 0)
+})
+
+test('legacy摘要可首次读取并升级；绑定脚本只接受所属Mac的云包和缓存', async () => {
+  const legacy = { ...snapshot(rawTasks, rawEvents, settings, now, 7), producer: 'synthetic-mac', revision: 100 }
+  const first = await render(legacy)
+  const upgraded = orderedFeed(1, 1)
+  await render(upgraded, 'today', 'medium', { localFiles: first.localFiles })
+  assert.equal(JSON.parse([...first.localFiles.values()][0]).revision, 1)
+  const own = await render(upgraded, 'today', 'medium', { producer: 'synthetic-mac' })
+  const foreign = { ...upgraded, producer: 'old-mac', syncGeneration: 999 }
+  const fallback = await render(foreign, 'today', 'medium', { producer: 'synthetic-mac', localFiles: own.localFiles })
+  assert.ok(fallback.texts.some(text => text.startsWith('缓存 · ')))
+  const foreignCache = await render(foreign)
+  const rejected = await render(foreign, 'today', 'medium', { producer: 'synthetic-mac', localFiles: foreignCache.localFiles })
+  assert.ok(rejected.texts.includes('等待数据'))
+  assert.ok(!rejected.texts.includes('整理讲义'))
+})
+
+test('恢复旧同步状态后显式重开吸收云端计数高水位，手机可接受新的低revision源', async t => {
+  widgetEnvironment(t)
+  const f = await fixture(t)
+  await mkdir(f.dir)
+  const feed = revision => ({ ...snapshot(rawTasks, rawEvents, settings, now, 7), revision })
+  await run('enable-week', { ...f.opts, fetchData: async () => feed(1) })
+  const stateFile = join(f.dataDir, 'scriptable-sync.sqlite')
+  const backup = await readFile(stateFile)
+  for (let revision = 2; revision <= 5; revision++)
+    await run('sync', { ...f.opts, fetchData: async () => feed(revision) })
+  const read = async () => JSON.parse(await readFile(join(f.dir, 'dayfold-widget-v1.json'), 'utf8'))
+  const latest = await read(), phone = await render(latest)
+  await writeFile(stateFile, backup)
+  await f.mode('disable')
+  await run('enable-week', { ...f.opts, fetchData: async () => feed(1) })
+  const reset = await read()
+  assert.notEqual(reset.sourceId, latest.sourceId)
+  assert.ok(reset.syncGeneration > latest.syncGeneration)
+  await render(reset, 'today', 'medium', { localFiles: phone.localFiles })
+  assert.equal(JSON.parse([...phone.localFiles.values()][0]).revision, 1)
+})
+
+test('云端迟到legacy九版不能成为撤权基底，API失败仍保留已知十版日程并移除范围和链接', async t => {
+  widgetEnvironment(t)
+  process.env.PLANNER_PUBLIC_ORIGIN = 'https://editor.example'
+  const latestEvent = { ...rawEvents[0], title: '最新十版日程' }
+  const fresh = { ...snapshot(rawTasks, [latestEvent], settings, now, 7), revision: 10 }
+  const f = await fixture(t, async () => fresh)
+  await mkdir(f.dir)
+  await f.mode('enable-week')
+  const file = join(f.dir, 'dayfold-widget-v1.json')
+  const latest = JSON.parse(await readFile(file, 'utf8'))
+  const phone = await render(latest, 'today', 'medium', { producer: latest.producer })
+  const legacy = { ...snapshot(rawTasks, [{ ...latestEvent, title: '旧九版日程' }], settings, now, 7),
+    revision: 9, producer: latest.producer, editorURL: latest.editorURL }
+  await writeFile(file, JSON.stringify(legacy))
+  delete process.env.PLANNER_PUBLIC_ORIGIN
+  await assert.rejects(run('enable', { ...f.opts, fetchData: async () => { throw Error('synthetic offline') } }), /synthetic offline/)
+  const reduced = JSON.parse(await readFile(file, 'utf8'))
+  assert.equal(reduced.revision, 10)
+  assert.equal(reduced.sourceId, latest.sourceId)
+  assert.equal(reduced.events[0].title, '最新十版日程')
+  assert.equal(reduced.days, undefined)
+  assert.equal(reduced.editorURL, undefined)
+  assert.ok(reduced.syncGeneration > latest.syncGeneration)
+  const shown = await render(reduced, 'today', 'medium', { producer: reduced.producer, localFiles: phone.localFiles })
+  assert.ok(shown.texts.includes('最新十版日程'))
+  const stale = await render(legacy, 'today', 'medium', { producer: reduced.producer, localFiles: phone.localFiles })
+  assert.ok(stale.texts.includes('最新十版日程') && !stale.texts.includes('旧九版日程'))
+  const cached = JSON.parse([...phone.localFiles.values()][0])
+  assert.equal(cached.revision, 10)
+  assert.equal(cached.days, undefined)
+  assert.equal(cached.editorURL, undefined)
+})
+
+test('云副本也落后手机缓存时，明确关闭重开旋转脚本owner而不猜测跨发布者计数', async t => {
+  widgetEnvironment(t)
+  const f = await fixture(t)
+  await mkdir(f.dir)
+  const feed = revision => ({ ...snapshot(rawTasks, rawEvents, settings, now, 7), revision })
+  await run('enable-week', { ...f.opts, fetchData: async () => feed(1) })
+  const stateFile = join(f.dataDir, 'scriptable-sync.sqlite'), file = join(f.dir, 'dayfold-widget-v1.json')
+  const backupState = await readFile(stateFile), backupCloud = await readFile(file, 'utf8')
+  for (let revision = 2; revision <= 5; revision++)
+    await run('sync', { ...f.opts, fetchData: async () => feed(revision) })
+  const latest = JSON.parse(await readFile(file, 'utf8'))
+  const phone = await render(latest, 'today', 'medium', { producer: latest.producer })
+  await writeFile(stateFile, backupState)
+  await writeFile(file, backupCloud)
+  await f.mode('disable')
+  await run('enable-week', { ...f.opts, fetchData: async () => feed(1) })
+  const reset = JSON.parse(await readFile(file, 'utf8'))
+  assert.notEqual(reset.producer, latest.producer)
+  assert.ok(reset.syncGeneration < latest.syncGeneration, '此fixture故意让手机计数高于可见Mac和云端')
+  const script = await readFile(join(f.dir, '时序日程.js'), 'utf8')
+  assert.ok(script.includes('const dayfoldProducer = ' + JSON.stringify(reset.producer)))
+  await render(reset, 'today', 'medium', { producer: reset.producer, localFiles: phone.localFiles })
+  const late = await render(latest, 'today', 'medium', { producer: reset.producer, localFiles: phone.localFiles })
+  const cached = JSON.parse([...late.localFiles.values()][0])
+  assert.equal(cached.producer, reset.producer)
+  assert.equal(cached.revision, 1)
+})
+
+test('私有摘要状态在既有0755目录和0644旧文件中升级前先收紧为0600', async t => {
+  widgetEnvironment(t)
+  const f = await fixture(t, async () => orderedFeed(1, 1))
+  await mkdir(f.dir)
+  await chmod(f.dataDir, 0o755)
+  const file = join(f.dataDir, 'scriptable-sync.sqlite')
+  await writeFile(file, '')
+  await chmod(file, 0o644)
+  await f.mode('enable-week')
+  assert.equal((await stat(file)).mode & 0o777, 0o600)
+  const db = new DatabaseSync(file, { readOnly: true })
+  try { assert.ok(JSON.parse(db.prepare('SELECT lastFeed FROM config').get().lastFeed).sourceId) }
+  finally { db.close() }
 })

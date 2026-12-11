@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomUUID } from 'node:crypto'
 import {
   existsSync,
+  chmodSync,
   lstatSync,
   readFileSync,
   renameSync,
@@ -25,6 +26,8 @@ const feedName = 'dayfold-widget-v1.json'
 const title = (item) => String(item.title).slice(0, 140)
 const isTentativeTask = task => !['completed', 'cancelled'].includes(task.status)
   && (task.tags?.some(tag => ['待确认约课', '可约时间'].includes(tag)) ?? false)
+const installedScript = (owner, source) => '// Dayfold owner: ' + owner +
+  '\nconst dayfoldProducer = ' + JSON.stringify(owner) + '\n' + source
 function scriptParts(script) {
   const lines = script.split('\n')
   if (lines[0]?.replace(/\r$/, '') !== '// Variables used by Scriptable.' ||
@@ -275,8 +278,8 @@ export function widgetApiBase(value, port) {
     throw Error('远程小组件接口必须是无凭据、参数及片段的 HTTPS /api/v1 地址。')
   return url.origin + '/api/v1'
 }
-async function fetchSnapshot(dataDir, port, rangeDays) {
-  const base = widgetApiBase(process.env.PLANNER_WIDGET_API_URL, port)
+async function fetchSnapshot(dataDir, port, rangeDays, { base } = {}) {
+  base ??= widgetApiBase(process.env.PLANNER_WIDGET_API_URL, port)
   const token =
     process.env.PLANNER_WIDGET_TOKEN ||
     JSON.parse(readFileSync(join(dataDir, 'credentials.json'), 'utf8'))
@@ -347,8 +350,12 @@ export async function run(
   if (!existsSync(stateFile) && !selecting)
     return { enabled: false, containerAvailable: available() }
   const release = acquireRuntimeLease(dataDir)
-  let db
+  let db, requestGeneration
   try {
+    // The state contains a private last-good summary, including when the
+    // caller supplies an existing directory with broader permissions.
+    writeFileSync(stateFile, '', { flag: 'a', mode: 0o600 })
+    chmodSync(stateFile, 0o600)
     db = new DatabaseSync(stateFile)
     db.exec(
       'PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS config (singleton INTEGER PRIMARY KEY, owner TEXT NOT NULL, enabled INTEGER NOT NULL, scriptHash TEXT, generation INTEGER NOT NULL)',
@@ -364,12 +371,63 @@ export async function run(
         db.exec(
           'ALTER TABLE config ADD COLUMN pending INTEGER NOT NULL DEFAULT 0',
         )
+      for (const [name, type] of [
+        ['sourceKey', 'TEXT'], ['sourceId', 'TEXT'], ['editorOrigin', 'TEXT'],
+        ['syncGeneration', 'INTEGER NOT NULL DEFAULT 0'], ['lastFeed', 'TEXT'],
+        ['resetPending', 'INTEGER NOT NULL DEFAULT 0'],
+      ]) {
+        if (!columns.some(column => column.name === name))
+          db.exec('ALTER TABLE config ADD COLUMN ' + name + ' ' + type)
+      }
     })
     db.prepare(
       'INSERT OR IGNORE INTO config(singleton,owner,enabled,scriptHash,generation) VALUES (1,?,0,NULL,0)',
     ).run(randomUUID())
     const state = () =>
       db.prepare('SELECT * FROM config WHERE singleton=1').get()
+    const lastPublished = cloud => {
+      let local
+      try { local = JSON.parse(state().lastFeed) } catch {}
+      if (!local || local.producer !== state().owner) return cloud
+      if (Number.isSafeInteger(cloud?.syncGeneration) &&
+          (cloud.syncGeneration > local.syncGeneration ||
+            (cloud.syncGeneration === local.syncGeneration && cloud.sourceId === local.sourceId &&
+              Number.isSafeInteger(cloud.revision) && cloud.revision > local.revision))) return cloud
+      return local
+    }
+    // Only opaque identity and a monotonic publication counter enter iCloud.
+    // The API address stays in this private configuration database.
+    const publish = (file, data, last) => {
+      const syncGeneration = Math.max(state().syncGeneration,
+        Number.isSafeInteger(last?.syncGeneration) ? last.syncGeneration : 0) + 1
+      if (!Number.isSafeInteger(syncGeneration)) throw Error('同步版本已超出有效范围，请重新配置同步。')
+      const published = { ...data, syncGeneration }
+      writeAtomic(file, JSON.stringify(published))
+      db.prepare('UPDATE config SET syncGeneration=?,lastFeed=?').run(syncGeneration, JSON.stringify(published))
+      return published
+    }
+    const finishReset = () => {
+      const current = state(), { script, feed } = scopedFiles(dir)
+      const scriptContent = ownedText(script), feedContent = ownedText(feed)
+      const known = lastPublished(feedContent !== null && isOurs(feedContent, current.owner)
+        ? JSON.parse(feedContent) : null)
+      if (Number.isSafeInteger(known?.syncGeneration) && known.syncGeneration >= current.syncGeneration) {
+        if (!Number.isSafeInteger(known.syncGeneration + 1)) throw Error('同步版本已超出有效范围，请重新配置同步。')
+        db.prepare('UPDATE config SET syncGeneration=?').run(known.syncGeneration + 1)
+      }
+      if (feedContent !== null && isOurs(feedContent, current.owner)) unlinkSync(feed)
+      const original = installedScript(current.owner,
+        readFileSync(new URL('./Dayfold.js', import.meta.url), 'utf8'))
+      if (scriptContent !== null &&
+          (digest(scriptParts(scriptContent).body) === current.scriptHash || scriptParts(scriptContent).body === original))
+        unlinkSync(script)
+      // Explicit reset starts a new publisher, so even a phone whose cached
+      // counter is ahead of both a restored Mac and iCloud can accept it.
+      // Keep the hash so an unmodified generated script can still be safely
+      // upgraded after a delayed iCloud download; genuine edits remain intact.
+      db.prepare('UPDATE config SET owner=?,sourceKey=NULL,sourceId=NULL,lastFeed=NULL,resetPending=0')
+        .run(randomUUID())
+    }
     let previous = state()
     if (mode === 'status') {
       const containerAvailable = available()
@@ -385,7 +443,7 @@ export async function run(
       // Stop future jobs first, including a sync which has already started a request.
       inTransaction(db, () =>
         db.exec(
-          'UPDATE config SET enabled=0,generation=generation+1,rangeDays=1,pending=0',
+          'UPDATE config SET enabled=0,generation=generation+1,rangeDays=1,pending=0,sourceKey=NULL,sourceId=NULL,syncGeneration=syncGeneration+1,resetPending=1',
         ),
       )
       return inTransaction(db, () => {
@@ -399,40 +457,42 @@ export async function run(
             message:
               '已停止同步。iCloud 文件夹不可用，请在它恢复后再次执行清理。',
           }
-        const { script, feed } = scopedFiles(dir)
-        const scriptContent = ownedText(script),
-          feedContent = ownedText(feed)
-        if (feedContent !== null && isOurs(feedContent, current.owner))
-          unlinkSync(feed)
-        const original =
-          '// Dayfold owner: ' +
-          current.owner +
-          '\n' +
-          readFileSync(new URL('./Dayfold.js', import.meta.url), 'utf8')
-        if (
-          scriptContent !== null &&
-          (digest(scriptParts(scriptContent).body) === current.scriptHash ||
-            scriptParts(scriptContent).body === original)
-        )
-          unlinkSync(script)
+        finishReset()
         return {
           enabled: false,
           message: '已关闭同步并清理时序生成的文件。自行修改的脚本会保留。',
         }
       })
     }
+    if (previous.resetPending && available()) {
+      inTransaction(db, finishReset)
+      previous = state()
+    }
     const rangeDays =
       mode === 'enable-week' ? 7 : mode === 'enable' ? 1 : previous.rangeDays
-    if (selecting) {
-      // A later choice revokes older in-flight requests. Keep the published scope
-      // on a failed expansion; a missing container queues the requested scope below.
-      previous = inTransaction(db, () => {
+    const base = widgetApiBase(process.env.PLANNER_WIDGET_API_URL, port)
+    const origin = editorOrigin(dataDir)
+    previous = inTransaction(db, () => {
+      const current = state()
+      if (current.sourceKey !== base || !current.sourceId) {
+        // Fence an old source before starting the new request, not after it
+        // returns. A lower revision in another database is not a stale read.
+        db.prepare('UPDATE config SET sourceKey=?,sourceId=?,generation=generation+1,syncGeneration=syncGeneration+1')
+          .run(base, randomUUID())
+      }
+      if (current.editorOrigin !== origin) {
+        db.prepare('UPDATE config SET editorOrigin=?,generation=generation+1').run(origin)
+      }
+      if (selecting) {
+        // A later choice revokes older in-flight requests. Keep the published
+        // scope on a failed expansion; missing containers queue the choice.
         db.prepare(
           'UPDATE config SET generation=generation+1,rangeDays=CASE WHEN ?=1 THEN 1 ELSE rangeDays END',
         ).run(rangeDays)
-        return state()
-      })
-    }
+      }
+      return state()
+    })
+    requestGeneration = previous.generation
     const waitForContainer = () => {
       const current = state()
       if (
@@ -457,23 +517,27 @@ export async function run(
     }
     const scoped = scopedFiles(dir, true)
     if (!scoped) return inTransaction(db, waitForContainer)
-    if (rangeDays === 1) {
-      // Remove a prior optional week even when the local reader is currently offline.
-      inTransaction(db, () => {
-        if (state().generation !== previous.generation) return
-        const old = ownedText(scoped.feed)
-        if (old !== null && isOurs(old, previous.owner)) {
-          const current = JSON.parse(old)
-          if (Object.hasOwn(current, 'days')) {
-            delete current.days
-            writeAtomic(scoped.feed, JSON.stringify(current))
-          }
-        }
-      })
-    }
+    // Revoke optional data and a removed/replaced editor link even if the
+    // business API is offline. Preserve its original source identity and date.
+    inTransaction(db, () => {
+      if (state().generation !== requestGeneration) return
+      const old = ownedText(scoped.feed)
+      if (isOurs(old, previous.owner)) {
+        // A late iCloud replica must not become the base for a revocation.
+        // Retain the last successfully published summary privately on the Mac.
+        const last = lastPublished(old === null ? null : JSON.parse(old))
+        if (!last) return
+        const reduced = { ...last, sourceId: last.sourceId || previous.sourceId }
+        if (rangeDays === 1) delete reduced.days
+        if (last.editorURL !== origin || last.sourceId !== previous.sourceId)
+          delete reduced.editorURL
+        if (JSON.stringify(reduced) !== old)
+          publish(scoped.feed, reduced, last)
+      }
+    })
+    const requestPublication = state().syncGeneration
     exportAttempt(db)
-    const fresh = await fetchData(dataDir, port, rangeDays)
-    exportAttempt(db, fresh?.revision)
+    const fresh = await fetchData(dataDir, port, rangeDays, { base })
     const source = readFileSync(
       new URL('./Dayfold.js', import.meta.url),
       'utf8',
@@ -482,12 +546,14 @@ export async function run(
       const current = state()
       if (
         current.generation !== previous.generation ||
+        current.sourceId !== previous.sourceId ||
         (mode === 'sync' && !current.enabled)
       )
         return {
           enabled: !!current.enabled,
           message: '同步设置已变更，请查看当前范围。',
         }
+      exportAttempt(db, fresh?.revision)
       const target = scopedFiles(dir, true)
       if (!target) return waitForContainer()
       const old = ownedText(target.feed),
@@ -496,7 +562,7 @@ export async function run(
         throw Error(
           'iCloud 中有其他工作台或用户的同名日程摘要，请先核对其来源。',
         )
-      const installed = '// Dayfold owner: ' + current.owner + '\n' + source
+      const installed = installedScript(current.owner, source)
       const hash = digest(installed)
       const parts = scriptParts(oldScript || '')
       const customized =
@@ -519,50 +585,61 @@ export async function run(
       const updatedScript = parts.header + installed
       if (!customized && oldScript !== updatedScript)
         writeAtomic(target.script, updatedScript)
-      const data = { ...fresh, producer: current.owner }
+      const data = { ...fresh, producer: current.owner, sourceId: current.sourceId }
       // Only the explicitly enabled public origin travels to iCloud, never credentials.
-      const origin = editorOrigin(dataDir)
       if (origin) data.editorURL = origin
       else delete data.editorURL
       if (rangeDays === 1) delete data.days
       // Unchanged views carry a heartbeat every 15 min while the Mac is awake.
-      const last = old === null ? null : JSON.parse(old)
+      const last = lastPublished(old === null ? null : JSON.parse(old))
       let published = last
-      const versioned = Number.isSafeInteger(fresh.revision) && Number.isSafeInteger(last?.revision)
-      const olderRevision = versioned && fresh.revision < last.revision
+      const sameSource = last?.sourceId === current.sourceId
+      const knownRevision = sameSource && Number.isSafeInteger(last?.revision)
+      const versioned = knownRevision && Number.isSafeInteger(fresh.revision)
+      const olderRevision = knownRevision && (!versioned || fresh.revision < last.revision)
       const newerRevision = versioned && fresh.revision > last.revision
+      const olderDate = sameSource && !newerRevision && Date.parse(fresh.at) < Date.parse(last.at)
       if (
         !olderRevision && (!last ||
-        selecting || newerRevision ||
+        !sameSource || newerRevision ||
         (Date.parse(fresh.at) >= Date.parse(last.at) &&
-          (Date.parse(fresh.at) - Date.parse(last.at) >= 15 * 60000 ||
-            JSON.stringify({ ...last, at: fresh.at }) !== JSON.stringify(data))))
+          (selecting || Date.parse(fresh.at) - Date.parse(last.at) >= 15 * 60000 ||
+            JSON.stringify({ ...last, at: fresh.at, syncGeneration: undefined }) !== JSON.stringify(data))))
       ) {
-        writeAtomic(target.feed, JSON.stringify(data))
-        published = data
+        published = publish(target.feed, data, last)
       }
       exportSuccess(db, published)
       const scopePending = rangeDays === 7 && (!Array.isArray(published?.days) || published.days.length !== 7)
+      // An old concurrent response is harmless once another request has
+      // already published a newer view. Sequential rollback still stays pending.
+      const staleRead = (olderRevision || olderDate) && current.syncGeneration <= requestPublication
+      const pending = staleRead || scopePending
       db.prepare(
         'UPDATE config SET enabled=1,rangeDays=?,scriptHash=?,pending=?,generation=generation+?',
       ).run(
         rangeDays,
         customized ? current.scriptHash : hash,
-        scopePending ? 1 : 0,
+        pending ? 1 : 0,
         selecting ? 1 : 0,
       )
       return {
         enabled: true,
         rangeDays,
-        pending: scopePending,
+        pending,
         message:
-          (scopePending ? '已保存七日选择，工作台刚有更新，正在等待完整摘要。' :
+          (staleRead ? '读到较旧或未知的工作台版本，已保留原摘要，等待重新读取；如已恢复旧备份，请先关闭同步再重新开启。' :
+            scopePending ? '已保存七日选择，工作台刚有更新，正在等待完整摘要。' :
             rangeDays === 7 ? '已同步今天起七天的摘要。' : '已同步今日摘要。') +
           '请在 iPhone 添加 Scriptable 小组件并选择「时序日程」。',
       }
     })
   } catch (error) {
-    try { exportFailure(db) } catch {}
+    try {
+      // A revoked request must not overwrite diagnostics for the new source.
+      if (requestGeneration === undefined ||
+          db.prepare('SELECT generation FROM config WHERE singleton=1').get()?.generation === requestGeneration)
+        exportFailure(db)
+    } catch {}
     throw error
   } finally {
     try { db?.close() } finally { release() }

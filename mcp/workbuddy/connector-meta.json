@@ -4,7 +4,7 @@
   "description_zh": "连接自己部署的日程服务，在 WorkBuddy 查询、创建和调整任务、日程与截止时间。",
   "description_en": "Manage tasks and calendar events in your personal planner.",
   "source": "personal-planner", "type": "mcp", "auth_mode": "token",
-  "version": "1.0.0", "minWorkbuddyVersion": "4.23.0",
+  "version": "1.0.1", "minWorkbuddyVersion": "4.23.0",
   "examples_zh": ["列出我本周的日程", "创建一个十天后截止的课程更新任务"],
   "examples_en": ["Show this week's schedule", "Create a course update task due in ten days"]
 }

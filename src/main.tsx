@@ -70,7 +70,7 @@ type Dataset = { tasks: Task[]; events: CalendarEvent[]; settings: Settings; rev
 type SyncStatus = {
   revision: number
   updatedAt: string | null
-  export: { enabled: boolean; state: 'unknown' | 'pending' | 'exported' | 'error' | 'waiting' | 'disabled'; exportedRevision?: number; exportedAt?: string; lastError?: string }
+  export: { enabled: boolean | null; state: 'unknown' | 'pending' | 'exported' | 'error' | 'waiting' | 'disabled'; exportedRevision?: number; exportedAt?: string; lastError?: string }
   phone: { state: 'unknown' }
   homeScreen: { state: 'unknown' }
 }
@@ -743,6 +743,7 @@ function App() {
                 <div><dt>手机读取</dt><dd>状态未知，需在手机核对</dd></div>
                 <div><dt>主屏显示</dt><dd>状态未知，由系统安排刷新</dd></div>
               </dl>
+              {syncStatus?.export.enabled === null && <p>使用其他 Mac 同步时，请在那台 Mac 或 iPhone 核对导出状态。</p>}
               <button className="btn" disabled={reading} onClick={() => void reload().catch(() => {})}>重新读取状态</button>
               <details><summary>查看工作台版本</summary><p>网页版本：{data.revision ?? '旧版服务未提供'}；摘要版本：{syncStatus?.export.exportedRevision ?? '未知'}。</p>{syncStatus?.export.lastError && <p>最近导出未完成，请检查 Mac 的摘要导出连接。</p>}</details>
             </section>

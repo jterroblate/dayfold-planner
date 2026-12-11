@@ -7,8 +7,8 @@
 <key>CFBundleName</key><string>个人日程助手</string>
 <key>CFBundleIconFile</key><string>Planner.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0.1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>local.dayfold.planner.widget</string><key>CFBundleURLSchemes</key><array><string>dayfold-planner</string></array></dict></array>
 <key>LSMinimumSystemVersion</key><string>13.5</string>
 <key>LSUIElement</key><true/>

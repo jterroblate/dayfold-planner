@@ -104,13 +104,59 @@ test('异常JSON、符号链接及同名旧连接器均不会被静默覆盖', a
 })
 
 async function command(args, env) {
-  const child = spawn(process.execPath, [setupScript, ...args], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
+  const child = spawn(process.execPath, [setupScript, ...args], {
+    env: { ...process.env, WORKBUDDY_CONFIG_DIR: '', CODEBUDDY_CONFIG_DIR: '', ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   let stdout = '', stderr = ''
   child.stdout.on('data', value => { stdout += value })
   child.stderr.on('data', value => { stderr += value })
   const [code] = await once(child, 'exit')
   return { code, stdout, stderr }
 }
+
+test('CLI两种配置目录环境不同时优先WorkBuddy，预览不写入其他目录', async t => {
+  const f = await fixture(t)
+  const codebuddyDir = join(f.dir, 'codebuddy config')
+  const env = { WORKBUDDY_CONFIG_DIR: '  ' + f.configDir + '  ', CODEBUDDY_CONFIG_DIR: codebuddyDir }
+  const preview = await command([], env)
+  assert.equal(preview.code, 0, preview.stderr)
+  assert.equal(JSON.parse(preview.stdout).configFile, join(f.configDir, 'mcp.json'))
+  assert.deepEqual(await readdir(f.dir), [])
+  const applied = await command(['--apply', '--data-dir', f.dataDir], env)
+  assert.equal(applied.code, 0, applied.stderr)
+  assert.equal(JSON.parse(applied.stdout).configFile, join(f.configDir, 'mcp.json'))
+  assert.ok((await stat(join(f.configDir, 'mcp.json'))).isFile())
+  await assert.rejects(stat(codebuddyDir), { code: 'ENOENT' })
+})
+
+test('CLI首选配置目录仅含空白时回退到去除首尾空白的CodeBuddy目录', async t => {
+  const f = await fixture(t)
+  const env = { WORKBUDDY_CONFIG_DIR: ' \t\n ', CODEBUDDY_CONFIG_DIR: '  ' + f.configDir + '  ' }
+  const preview = await command([], env)
+  assert.equal(preview.code, 0, preview.stderr)
+  assert.equal(JSON.parse(preview.stdout).configFile, join(f.configDir, 'mcp.json'))
+  assert.deepEqual(await readdir(f.dir), [])
+  const applied = await command(['--apply', '--data-dir', f.dataDir], env)
+  assert.equal(applied.code, 0, applied.stderr)
+  assert.ok((await stat(join(f.configDir, 'mcp.json'))).isFile())
+})
+
+test('CLI显式配置目录覆盖两个环境变量', async t => {
+  const f = await fixture(t)
+  const workbuddyDir = join(f.dir, 'workbuddy environment')
+  const codebuddyDir = join(f.dir, 'codebuddy environment')
+  const env = { WORKBUDDY_CONFIG_DIR: workbuddyDir, CODEBUDDY_CONFIG_DIR: codebuddyDir }
+  const preview = await command(['--config-dir', f.configDir], env)
+  assert.equal(preview.code, 0, preview.stderr)
+  assert.equal(JSON.parse(preview.stdout).configFile, join(f.configDir, 'mcp.json'))
+  assert.deepEqual(await readdir(f.dir), [])
+  const applied = await command(['--apply', '--config-dir', f.configDir, '--data-dir', f.dataDir], env)
+  assert.equal(applied.code, 0, applied.stderr)
+  assert.ok((await stat(join(f.configDir, 'mcp.json'))).isFile())
+  await assert.rejects(stat(workbuddyDir), { code: 'ENOENT' })
+  await assert.rejects(stat(codebuddyDir), { code: 'ENOENT' })
+})
 
 test('CLI不回显其他连接器秘密，默认预览与配置目录环境可用', async t => {
   const f = await fixture(t)

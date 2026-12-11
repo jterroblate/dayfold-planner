@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { createApp } from '../server/index.mjs'
-import { run } from '../apple/scriptable/bridge.mjs'
+import { run, snapshot } from '../apple/scriptable/bridge.mjs'
 
 async function setup(t, failExport = false) {
   process.env.PLANNER_NOTIFICATIONS = 'off'
@@ -106,4 +106,23 @@ test('导出失败可查但不否认数据库提交成功，诊断不泄漏原�
   f.setFailure(false)
   await run('sync', { dataDir: f.dataDir, dir: f.drive, port: f.app.address().port })
   assert.equal((await f.request('/sync-status')).data.export.state, 'exported')
+})
+
+test('远程主服务没有本机导出配置时保持未知，不能否认另一台Mac已导出', async t => {
+  const f = await setup(t)
+  const macState = join(f.root, 'separate-mac-state')
+  await mkdir(macState, { mode: 0o700 })
+  const saved = await f.request('/tasks', 'POST', { title: 'Synthetic remote task' })
+  assert.equal(saved.status, 201)
+  const remote = (await f.request('/workspace')).data
+  await run('enable-week', { dataDir: macState, dir: f.drive,
+    fetchData: async () => ({ ...snapshot(remote.tasks, remote.events, remote.settings, new Date(), 7), revision: remote.revision }) })
+  const feed = JSON.parse(await readFile(join(f.drive, 'dayfold-widget-v1.json'), 'utf8'))
+  assert.equal(feed.revision, remote.revision)
+  const status = (await f.request('/sync-status')).data
+  assert.deepEqual(status.export, { enabled: null, state: 'unknown' })
+  assert.equal((await f.request('/context')).data.sync.export.state, 'unknown')
+  await assert.rejects(readFile(join(f.dataDir, 'scriptable-sync.sqlite')), { code: 'ENOENT' })
+  assert.equal(status.phone.state, 'unknown')
+  assert.equal(status.homeScreen.state, 'unknown')
 })

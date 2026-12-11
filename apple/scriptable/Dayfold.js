@@ -868,6 +868,12 @@ function parseFeed(raw) {
     Array.isArray(value.events) && value.events.every(event)
   const feed = JSON.parse(raw)
   if (!group(feed) || feed.schema !== 1 || !stamp(feed.at) || typeof feed.zone !== 'string' ||
+      (typeof dayfoldProducer === 'string' && feed.producer !== dayfoldProducer) ||
+      (feed.revision !== undefined && (!Number.isSafeInteger(feed.revision) || feed.revision < 0)) ||
+      ((feed.sourceId !== undefined || feed.syncGeneration !== undefined) &&
+        (typeof feed.producer !== 'string' || !feed.producer ||
+          typeof feed.sourceId !== 'string' || !/^[a-z0-9-]{1,100}$/i.test(feed.sourceId) ||
+          !Number.isSafeInteger(feed.syncGeneration) || feed.syncGeneration < 0)) ||
       !Array.isArray(feed.deadlines) ||
       (feed.deadlineCount !== undefined && (!count(feed.deadlineCount) || feed.deadlineCount < feed.deadlines.length)) ||
       !feed.deadlines.every(value => object(value) &&
@@ -879,6 +885,27 @@ function parseFeed(raw) {
   // Invalid timestamps or time zones must not replace a usable local copy.
   localDay(feed.at, feed.zone)
   return feed
+}
+function olderThanCache(feed, cached) {
+  const ordered = value => typeof value.sourceId === 'string' && Number.isSafeInteger(value.syncGeneration)
+  // Once upgraded, an old unversioned cloud replica cannot undo source or
+  // scope changes. Pure legacy summaries remain readable on a first run.
+  if (ordered(cached) && !ordered(feed)) return true
+  if (ordered(feed) && !ordered(cached)) return false
+  if (feed.producer !== cached.producer) return false
+  if (ordered(feed) && ordered(cached)) {
+    if (feed.syncGeneration < cached.syncGeneration) return true
+    if (feed.sourceId !== cached.sourceId)
+      return feed.syncGeneration <= cached.syncGeneration
+  }
+  if (Number.isSafeInteger(cached.revision)) {
+    if (!Number.isSafeInteger(feed.revision) || feed.revision < cached.revision) return true
+    if (feed.revision > cached.revision) return false
+  }
+  // Newer control publications may retain the same business revision/date
+  // while withdrawing the week or editor link. Their whole replacement wins.
+  if (ordered(feed) && (!ordered(cached) || feed.syncGeneration > cached.syncGeneration)) return false
+  return Date.parse(feed.at) < Date.parse(cached.at)
 }
 async function loadFeed() {
   const fm = FileManager.iCloud()
@@ -901,6 +928,12 @@ async function loadFeed() {
     try { await fm.downloadFileFromiCloud(path) } catch { offline = true }
     if (!fm.isFileDownloaded(path)) throw Error('iCloud 暂未下载摘要')
     const feed = parseFeed(fm.readString(path))
+    let cachedFeed
+    try {
+      if (cachePath && local.fileExists(cachePath)) cachedFeed = parseFeed(local.readString(cachePath))
+    } catch { /* A corrupt cache cannot block a valid cloud summary. */ }
+    if (cachedFeed && olderThanCache(feed, cachedFeed))
+      return { feed: cachedFeed, offline: true, cached: true }
     try {
       const raw = JSON.stringify(feed)
       if (cachePath && (!local.fileExists(cachePath) || local.readString(cachePath) !== raw))

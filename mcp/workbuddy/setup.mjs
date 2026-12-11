@@ -69,8 +69,8 @@ async function bytes(path) {
 const equal = (a, b) => a === null ? b === null : b !== null && a.equals(b)
 
 export async function setupWorkBuddy(options = {}) {
-  const configDir = resolve(options.configDir || process.env.CODEBUDDY_CONFIG_DIR ||
-    process.env.WORKBUDDY_CONFIG_DIR || join(homedir(), '.workbuddy'))
+  const configDir = resolve(options.configDir || process.env.WORKBUDDY_CONFIG_DIR?.trim() ||
+    process.env.CODEBUDDY_CONFIG_DIR?.trim() || join(homedir(), '.workbuddy'))
   const configFile = join(configDir, 'mcp.json')
   const skillDir = join(configDir, 'skills', 'dayfold-planner')
   const skillFile = join(skillDir, 'SKILL.md')

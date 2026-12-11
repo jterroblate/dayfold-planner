@@ -122,7 +122,7 @@ npm run test:browser
 | `phone-web/` | 可选手机网页入口与安全转发 |
 | `tests/` | 后端、数据库、MCP 和浏览器集成测试 |
 
-[产品范围](PRD.md) · [架构](ARCHITECTURE.md) · [开发约定](AGENTS.md) · [参与贡献](CONTRIBUTING.md)
+[产品范围](PRD.md) · [架构](ARCHITECTURE.md) · [开发约定](AGENTS.md) · [参与贡献](CONTRIBUTING.md) · [变更记录](CHANGELOG.md)
 
 ## 许可证
 

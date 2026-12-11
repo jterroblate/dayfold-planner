@@ -58,7 +58,7 @@ node mcp/workbuddy/setup.mjs --data-dir /path/to/private-data --api-url http://1
 node mcp/workbuddy/setup.mjs --apply --data-dir /path/to/private-data --api-url http://127.0.0.1:4180/api/v1
 ```
 
-Windows 请使用自己的绝对目录，例如 `D:\PlannerData`，有空格时加引号。可通过 `--config-dir` 指向实际 WorkBuddy 配置目录；默认依次使用 `CODEBUDDY_CONFIG_DIR`、`WORKBUDDY_CONFIG_DIR` 或用户目录下的 `.workbuddy`。安装器拒绝符号链接和异常 JSON，以免覆盖其他文件；需要重定位配置时传真实目录。
+Windows 请使用自己的绝对目录，例如 `D:\PlannerData`，有空格时加引号。配置目录优先使用显式 `--config-dir`，其次依次使用 `WORKBUDDY_CONFIG_DIR`、`CODEBUDDY_CONFIG_DIR` 或用户目录下的 `.workbuddy`。环境变量会去除首尾空白，空值或仅含空白时继续回退，与 WorkBuddy 客户端的目录优先级一致。安装器拒绝符号链接和异常 JSON，以免覆盖其他文件；需要重定位配置时传真实目录。
 
 本安装器只连接本机回环服务。远程 WorkBuddy／云电脑需要自己的 HTTPS 服务，以及 `mcp/workbuddy/mcp.json` 中的 Streamable HTTP 配置模板；其令牌只保存在自己的客户端配置，不提交到仓库。多个终端需连接同一个服务，分别在不同电脑启动空库会形成不同数据。
 

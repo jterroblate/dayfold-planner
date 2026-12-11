@@ -38,7 +38,9 @@ export function recordSyncFailure(dataDir) {
 }
 
 export function syncStatus(dataDir, version) {
-  const result = { ...version, export: { enabled: false, state: 'disabled' },
+  // This service can only observe this host's exporter. A bridge on another Mac
+  // keeps its own state, so absent local configuration is not proof of disablement.
+  const result = { ...version, export: { enabled: null, state: 'unknown' },
     phone: { state: 'unknown' }, homeScreen: { state: 'unknown' } }
   const path = join(dataDir, 'scriptable-sync.sqlite')
   if (!existsSync(path)) return result
@@ -47,7 +49,11 @@ export function syncStatus(dataDir, version) {
     db = new DatabaseSync(path, { readOnly: true })
     db.exec('PRAGMA busy_timeout=100')
     const config = db.prepare('SELECT enabled FROM config WHERE singleton=1').get()
-    if (!config?.enabled) return result
+    if (!config) return result
+    if (!config.enabled) {
+      result.export = { enabled: false, state: 'disabled' }
+      return result
+    }
     const columns = db.prepare('PRAGMA table_info(config)').all().map(column => column.name)
     const pending = columns.includes('pending') && db.prepare('SELECT pending FROM config WHERE singleton=1').get()?.pending
     result.export = { enabled: true, state: pending ? 'waiting' : 'unknown' }

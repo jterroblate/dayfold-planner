@@ -122,3 +122,20 @@ test('外部HTTPS按60秒刷新，ngrok提示头只发给准确匹配的域名',
     await page.close()
   }
 })
+
+test('没有本机导出回执时网页显示未知，并说明另一台Mac需要单独核对', async t => {
+  const { browser, credentials, base } = await fixture(t)
+  const page = await browser.newPage()
+  page.setDefaultTimeout(7000)
+  await page.goto(base)
+  await page.locator('[type=password]').fill(credentials.password)
+  await page.locator('[type=password]').press('Enter')
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  const panel = page.getByRole('region', { name: '保存与同步状态' })
+  await panel.getByText('摘要状态未知', { exact: true }).waitFor()
+  assert.equal(await panel.getByText('摘要导出未开启', { exact: true }).count(), 0)
+  await panel.getByText('使用其他 Mac 同步时，请在那台 Mac 或 iPhone 核对导出状态。', { exact: true }).waitFor()
+  const response = await page.request.get(base + '/api/v1/sync-status')
+  assert.equal(response.status(), 200)
+  assert.deepEqual((await response.json()).export, { enabled: null, state: 'unknown' })
+})
