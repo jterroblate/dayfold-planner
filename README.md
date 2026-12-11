@@ -11,6 +11,16 @@
 
 Task 是要完成的工作，Event 是有起止时间的安排，可以独立存在或关联任务。Deadline 是任务的截止视图；工作完成度与时间剩余比例分别显示。项目目前不提供多人账户、托管账号、外部日历双向同步或保证即时的小组件刷新。
 
+## 不买域名，一段话交给 WorkBuddy
+
+希望电脑、手机都能访问时，先走[一站式上线引导](docs/WORKBUDDY-CLOUD.md)。复制下面整段给自己的 WorkBuddy：
+
+```text
+请按 https://github.com/jterroblate/dayfold-planner 的 README.md 和 docs/WORKBUDDY-CLOUD.md，帮我把时序日程助手部署为只有我本人凭口令能读写的在线应用。我没有私人域名，请使用平台提供的 HTTPS 网址。优先核实 WorkBuddy 网站应用能否承载完整后端和持久数据；不兼容时使用仓库提供的无域名部署模板，不让我自己改代码。保留已有服务和数据；平台登录、收费资源及连接器信任由我确认。请自动接通 WorkBuddy，验证匿名访问被拒绝、网页登录和 Agent 读回正常，并在我同意测试写入后验证重启不丢数据。未实际完成的阶段明确说明，不交付仅有前端的演示页。
+```
+
+私人域名是可选项。平台网址可以显示登录页，任务、日程和 MCP 则由后端鉴权。当前内置后端使用 Node.js／SQLite，WorkBuddy 的轻量 HTML 发布不能代替它；网站应用的实际运行能力须先核验。仓库另有 [Render Blueprint](render.yaml) 备用，已预设平台网址、单实例与持久盘，涉及使用者自己的云账户和付费资源，本轮未执行实际云部署。支持的入口、凭据保护、验收与停止方式都在[引导](docs/WORKBUDDY-CLOUD.md)中。
+
 ## 下载与选择
 
 从 [GitHub 最新发布](https://github.com/jterroblate/dayfold-planner/releases/latest) 获取源码、Connector、独立 Skill 包及校验和：
@@ -21,7 +31,7 @@ Task 是要完成的工作，Event 是有起止时间的安排，可以独立存
 | `dayfold-workbuddy-connector.zip` | WorkBuddy 远程连接器源包，内含配置表单和技能；按 [WorkBuddy 指南](docs/WORKBUDDY.md) 配置自己服务的 HTTPS 地址及 Agent 令牌。 |
 | `dayfold-workbuddy-skill.zip` | 仅日程操作技能，导入 WorkBuddy 的技能入口；还必须另行运行后端并配置 MCP 连接器。 |
 
-**Windows WorkBuddy 用户优先连接自己的 HTTPS 主服务**，再导入 Connector／Skill 并完成客户端信任；本地 Windows 后端尚未实机验收。仅下载技能或连接器不会自动创建数据库、启动服务或取得托管账号。
+**Windows 和没有域名的用户可先让 WorkBuddy 按上方引导建立自己的 HTTPS 主服务**，再自动配置远程连接器。平台可能要求账户、额度或费用确认。本地 Windows 后端尚未实机验收；仅下载技能或连接器不会自动创建数据库、启动服务或取得托管账号。
 
 ## 先在自己的电脑运行
 
@@ -50,6 +60,15 @@ npm run open
 `.env.example` 是可选配置参考，`npm start` 不会自动加载 `.env`。需要使用该文件时，复制后执行 `node --env-file=.env server/index.mjs`；其他终端也要使用一致的进程环境。默认配置无需创建 `.env`。
 
 ## 接入 WorkBuddy
+
+已经上线的服务可直接自动接入，无需在电脑另开数据库：
+
+```sh
+npm run setup:workbuddy -- --api-url https://planner.example.com/api/v1 --token-file .private/dayfold-access.json
+npm run setup:workbuddy -- --api-url https://planner.example.com/api/v1 --token-file .private/dayfold-access.json --apply
+```
+
+地址换成平台实际分配的 HTTPS 地址；文件从本人服务通过受授权私有渠道取得，包含 Agent `token`。安装器不打印令牌，配置仅保存到本机私有 WorkBuddy 文件，仍需本人信任连接器。[远程自动安装](docs/WORKBUDDY.md#远程自动安装)
 
 先按上面步骤启动网页服务，然后在项目目录执行：
 

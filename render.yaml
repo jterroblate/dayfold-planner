@@ -1,0 +1,29 @@
+# Paid service and persistent disk. Review the provider's current price before applying.
+# Platform-provided HTTPS URL is supplied automatically as RENDER_EXTERNAL_URL.
+services:
+  - type: web
+    name: dayfold-planner
+    runtime: node
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --ignore-scripts --no-fund --no-audit && npm run build
+    startCommand: npm run start:cloud
+    healthCheckPath: /healthz
+    disk:
+      name: dayfold-data
+      mountPath: /var/data/dayfold
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.3
+      - key: PLANNER_PERSISTENT_ROOT
+        value: /var/data/dayfold
+      - key: PLANNER_DATA_DIR
+        value: /var/data/dayfold/data
+      - key: PLANNER_INSTANCE_COUNT
+        value: '1'
+      - key: PLANNER_TIMEZONE
+        value: Asia/Shanghai
+      - key: PLANNER_NOTIFICATIONS
+        value: 'off'

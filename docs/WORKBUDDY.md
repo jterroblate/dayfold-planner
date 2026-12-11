@@ -2,6 +2,21 @@
 
 WorkBuddy 通过本机 MCP 连接器访问你自己的日程服务。网页、Agent 和已配置的手机入口使用同一份数据库。无需在技能里粘贴密码或令牌。
 
+## 远程自动安装
+
+没有私人域名时先看[一站式上线引导](WORKBUDDY-CLOUD.md)。后端已上线后，使用平台提供的 HTTPS 根地址即可，不必购买域名。
+
+通过本人授权的私有渠道取得服务的凭据 JSON，保存到本机私有文件（POSIX 权限 600／400）。不要把令牌贴入聊天或命令参数。源项目根目录运行：
+
+```sh
+npm run setup:workbuddy -- --api-url https://planner.example.com/api/v1 --token-file .private/dayfold-access.json
+npm run setup:workbuddy -- --api-url https://planner.example.com/api/v1 --token-file .private/dayfold-access.json --apply
+```
+
+地址换成实际平台地址。文件可为只含 Agent 令牌的文本，或原 `credentials.json`（只读取 `token`，不回退到密码或只读令牌）。也支持私有进程环境 `PLANNER_API_URL`／`PLANNER_TOKEN`。预览仅显示脱敏值；安装时真实令牌保存在本人的 WorkBuddy 私有配置文件，仍须保护该文件和备份。
+
+远程分支安装 HTTP `/mcp` 连接器与同一日程技能，不读取或新建本机数据库，保留其他配置。已存在不同同名配置时按预览处理，必要的 `--replace` 会保留私有备份。安装器不联网；配置写入不等于后端已接通，须本人信任后实际发现并调用工具。无法安全取得令牌时，只在平台私密界面完成必要配置，不通过聊天传递凭据。
+
 ## 从源码安装
 
 先安装 Node.js 22.13 或更新的兼容版本，在项目目录依次运行：

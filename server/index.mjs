@@ -20,6 +20,7 @@ import { createScriptableSync } from './scriptable-sync.mjs'
 import { workspaceSnapshot, workspaceVersion } from './workspace.mjs'
 import { syncStatus } from './sync-state.mjs'
 import { normalizeCapture } from '../planning/capture.mjs'
+import { normalizePublicOrigin } from '../deployment/origin.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const localNames = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -165,10 +166,10 @@ export function createApp({
   publicOrigin = process.env.PLANNER_PUBLIC_ORIGIN,
   widgetSync,
 } = {}) {
+  const external = publicOrigin ? new URL(normalizePublicOrigin(publicOrigin)) : null
   const keys = credentials ?? loadCredentials(dataDir)
   const db = openStore(dataDir)
   const api = service(db, keys.token)
-  const external = publicOrigin ? new URL(publicOrigin) : null
   const attempts = new Map()
   let notificationState = 'starting'
 

@@ -1,8 +1,19 @@
 # 新手指南：电脑管理，手机查看
 
-你需要一份自己的日程服务。电脑网页、WorkBuddy 和手机网页连接它；iPhone 主屏组件再通过自己的 Mac 与 iCloud 读取摘要。项目提供源码和接入工具，服务器、模型账户与域名由你自己管理。
+不需要先购买私人域名。你需要一份自己的日程服务。电脑网页、WorkBuddy 和手机网页连接它；iPhone 主屏组件再通过自己的 Mac 与 iCloud 读取摘要。项目提供源码和接入工具，服务器、模型账户与域名由你自己管理。
 
-## 电脑：把这段话交给 WorkBuddy
+## 推荐：没有域名，也能让 WorkBuddy 引导上线
+
+跨设备使用先按[一站式上线引导](WORKBUDDY-CLOUD.md)。复制这一段即可，技术配置交给 WorkBuddy，平台登录、费用与信任由你本人确认：
+
+```text
+请按 https://github.com/jterroblate/dayfold-planner 的 docs/WORKBUDDY-CLOUD.md，帮我上线只有我本人凭口令能读写的时序日程助手。我没有私人域名，请用平台提供的 HTTPS 地址。先核验 WorkBuddy 网站应用能否运行完整后端和持久数据；需要备用方案时用仓库的现成模板，不让我自己改代码。保留我的已有数据，自动配置远程日程连接器并验证网页和 Agent 读回。账号登录、收费创建和连接器信任由我确认；未实际验证的能力请说明。
+```
+
+网址能打开登录页；没有口令或令牌的人不能读取日程。手机网页可直接访问同一地址；iPhone 桌面小组件仍按下方 Mac／iCloud 步骤添加。当前仓库提供完整后端的部署工具与模板，WorkBuddy 原生网站应用须先核验兼容性，本轮没有替任何使用者开通云账户或部署。
+
+## 可选：只在自己的电脑运行
+
 
 先安装并打开 WorkBuddy，新建对话，复制下面整段。它可以替你执行项目命令；软件安装、系统权限、账号登录和连接器信任仍由你亲自确认。
 
@@ -20,7 +31,7 @@ https://github.com/jterroblate/dayfold-planner
 2. 检查 Git、Node.js 22.13+ 和 npm。缺软件或需要系统权限时告诉我如何安装，由我确认；不要自动授权、注册账户或购买服务。
 3. macOS／Linux 本机可在项目目录依次运行 npm ci、npm run build、npm start，保持服务运行，再运行 npm run open 打开网页。默认地址 http://127.0.0.1:4173。若端口已占用，先查原因，不终止其他程序。Windows 优先按 docs/DEPLOYMENT.md 连接我自己的 HTTPS 主服务；若还没有部署主机和地址，先说明我需要选择的部署方式，不假装已完成跨设备连接。
 4. 保留随机生成的个人凭据，只在本机私有文件使用。不要把口令或令牌贴到聊天、GitHub 或公开文件。请让我在网页确认工作台时区。
-5. 本机服务正常后，先运行 npm run setup:workbuddy 预览；确认没有配置冲突后运行 npm run setup:workbuddy -- --apply。服务与安装器必须使用同一 PLANNER_DATA_DIR 和端口；保留我其他连接器。若已有不同的同名配置，先告诉我，不直接覆盖。远程 HTTPS 服务则按 WorkBuddy 指南配置远程 Connector，不能用本机安装器假装连接远程。
+5. 本机服务正常后，先运行 npm run setup:workbuddy 预览；确认没有配置冲突后运行 npm run setup:workbuddy -- --apply。服务与安装器必须使用同一 PLANNER_DATA_DIR 和端口；保留我其他连接器。若已有不同的同名配置，先告诉我，不直接覆盖。远程 HTTPS 服务使用安装器的 --api-url 和 --token-file 分支，不启动第二份本机数据库。
 6. 告诉我在 WorkBuddy 哪里亲自信任并启用 personal-planner、启用 dayfold-planner 技能，再开新会话。不要代我点击客户端授权或信任。
 7. 接通后先 get_context 查询时区，再创建一条明确标注“安装测试”的合成任务，读回其 ID；修改同一条记录并在网页读回。验证成功后告诉我测试记录的位置，由我决定是否保留。不要改我的其他日程。
 

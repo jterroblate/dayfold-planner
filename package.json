@@ -1,6 +1,6 @@
 {
   "name": "dayfold-planner",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,6 +9,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.mjs",
+    "start:cloud": "node scripts/start-cloud.mjs",
+    "verify:deployment": "node scripts/verify-deployment.mjs",
     "dev": "vite",
     "test": "node --test tests/*.test.mjs",
     "mcp": "node mcp/stdio.mjs",

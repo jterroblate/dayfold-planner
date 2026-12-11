@@ -13,6 +13,8 @@
 !server/**
 !planning/
 !planning/**
+!deployment/
+!deployment/origin.mjs
 !mcp/
 !mcp/**
 !phone-web/
@@ -26,6 +28,8 @@
 !apple/scriptable/Dayfold.js
 !scripts/
 !scripts/backup.mjs
+!scripts/start-cloud.mjs
+!scripts/verify-deployment.mjs
 **/.env*
 **/credentials.json
 **/*.sqlite*

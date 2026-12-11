@@ -17,5 +17,5 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=4173 PLANNER_DATA_DIR=/var/lib/dayfold
 USER node
 VOLUME ["/var/lib/dayfold"]
 EXPOSE 4173
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD node -e "fetch('http://127.0.0.1:4173/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD node -e "fetch('http://127.0.0.1:'+Number(process.env.PORT??4173)+'/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 CMD ["node", "server/index.mjs"]

@@ -18,7 +18,7 @@ const genericRules = [
   ['local-temp-path', /\/(?:private\/)?var\/(?:folders|tmp)\/[^\s<>"'`]+/g],
   ['windows-home-path', /\b[A-Za-z]:\\{1,2}Users\\{1,2}[^\\\s<>"'`]+\\{1,2}/g],
 ]
-const badSegments = new Set(['.planner', '.deploy', '.data', '.git', 'node_modules', 'dist', 'release', '__pycache__', 'xcuserdata', 'deriveddata'])
+const badSegments = new Set(['.planner', '.private', '.deploy', '.data', '.git', 'node_modules', 'dist', 'release', '__pycache__', 'xcuserdata', 'deriveddata'])
 const forbiddenNames = /^(?:\.DS_Store|\.netrc|\.npmrc|\.git-credentials|credentials(?:\.[^.]+)?\.json|tokens?\.json|known_hosts|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?|.*\.(?:sqlite(?:3)?(?:-wal|-shm)?|db(?:-wal|-shm)?|pem|p12|pfx|key|kdbx|pyc|log))$/i
 const ipv4 = /(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g
 const mail = /\b[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g

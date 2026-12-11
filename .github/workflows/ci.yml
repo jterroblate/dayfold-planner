@@ -51,7 +51,7 @@ jobs:
           assert api('/tasks/' + task['id'])['title'] == task['title']
           subprocess.run(['docker', 'stop', 'dayfold-ci'], check=True)
           subprocess.run(['docker', 'rm', 'dayfold-ci'], check=True)
-          subprocess.run(['docker', 'run', '-d', '--name', 'dayfold-ci', '-p', '127.0.0.1:44173:4173',
+          subprocess.run(['docker', 'run', '-d', '--name', 'dayfold-ci', '-p', '127.0.0.1:44173:4181', '-e', 'PORT=4181',
               '-v', 'dayfold-ci-data:/var/lib/dayfold', 'dayfold-ci'], check=True)
           for attempt in range(40):
               try:

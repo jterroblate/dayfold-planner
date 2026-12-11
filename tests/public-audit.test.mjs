@@ -34,7 +34,7 @@ test('a documented RFC 6598 boundary fixture is scoped and never overrides the p
 
 test('publication blocks runtime files, Git internals, private keys and binary databases', () => {
   for (const path of ['credentials.json', 'config/tokens.json', '.env', '.env.production', '.planner/db.sqlite',
-    'notes.sqlite-wal', '.ENV.PRODUCTION', '.PLANNER/data.json', 'key.pem', 'id_ed25519', '.DS_Store', 'node_modules/pkg/index.js', '.git/config'])
+    'notes.sqlite-wal', '.ENV.PRODUCTION', '.PLANNER/data.json', '.private/dayfold-access.json', 'key.pem', 'id_ed25519', '.DS_Store', 'node_modules/pkg/index.js', '.git/config'])
     assert.ok(inspect(path, '{}').length, path)
   assert.ok(inspect('data.txt', 'SQLite format 3').some(item => item.rule === 'sqlite-database'))
   assert.ok(inspectEntry({ path: 'photo.png', bytes: Buffer.from([137,80,78,71,0]) }).length)
